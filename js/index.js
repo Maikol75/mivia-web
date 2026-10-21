@@ -833,6 +833,25 @@ function highlightActive() {
     }
 }
 
+/* ──────────── MENÚ MÓVIL ──────────── */
+function setupNavMenu() {
+    const burger = document.getElementById("nav-burger");
+    const links  = document.getElementById("nav-links");
+    if (!burger || !links) return;
+    const set = open => {
+        links.classList.toggle("open", open);
+        burger.setAttribute("aria-expanded", String(open));
+        burger.setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
+    };
+    burger.addEventListener("click", () => set(!links.classList.contains("open")));
+    links.addEventListener("click", e => { if (e.target.closest("a")) set(false); });
+    document.addEventListener("click", e => {
+        if (links.classList.contains("open") && !e.target.closest("#nav-links, #nav-burger")) set(false);
+    });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") set(false); });
+    window.matchMedia("(min-width: 1001px)").addEventListener("change", () => set(false));
+}
+
 /* ──────────── MODAL & TOAST ──────────── */
 function closeModal() {
     document.getElementById("modal").classList.remove("show");
@@ -865,6 +884,7 @@ window.verDuplicadoEnMapa  = verDuplicadoEnMapa;
    INICIALIZACIÓN Y EVENTOS
 ══════════════════════════════════════════════════════════════════ */
 window.addEventListener("load", () => {
+    setupNavMenu();
     initMap();
     renderList();
     updateStats();

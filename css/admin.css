@@ -377,3 +377,77 @@ tbody td { padding:.9rem 1.2rem; font-size:.9rem; font-weight:600; vertical-alig
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation:none !important; transition:none !important; }
 }
+
+/* ══════════ ADAPTABLE (tablet y celular) ══════════ */
+.nav-back-arrow { display:none; }
+img, svg, video { max-width:100%; }
+.wrapper { padding-left:max(2rem, env(safe-area-inset-left)); padding-right:max(2rem, env(safe-area-inset-right)); }
+
+@media (max-width: 1000px) {
+    .wrapper { padding-left:1.4rem; padding-right:1.4rem; }
+    .nav-email { max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+}
+@media (max-width: 760px) {
+    nav { gap:.5rem; padding-left:max(.9rem, env(safe-area-inset-left)); padding-right:max(.9rem, env(safe-area-inset-right)); }
+    .nav-logo { font-size:1.15rem; gap:.4rem; min-width:0; }
+    .nav-logo-mark { width:32px; height:32px; }
+    .nav-logo span + em { margin-left:-.4rem; }
+    .nav-user { gap:.4rem; flex-shrink:0; }
+    .nav-back { width:40px; height:40px; padding:0; justify-content:center; }
+    .nav-back-text { display:none; }
+    .nav-back-arrow { display:inline; font-size:1.05rem; }
+    .nav-user .theme-toggle { width:40px; height:40px; }
+    .wrapper { padding-left:max(1rem, env(safe-area-inset-left)); padding-right:max(1rem, env(safe-area-inset-right)); }
+    input, select, textarea { font-size:16px; }
+
+    .stats { gap:.7rem; }
+    .stat-card:last-child:nth-child(odd) { grid-column:1 / -1; }
+    .map-section-header { align-items:flex-start; }
+    #admin-map { height:clamp(300px, 52vh, 460px); }
+
+    /* Filtros */
+    .search-wrap { min-width:100%; flex-basis:100%; }
+    .filters-row { gap:.5rem; }
+    .filter-label { flex-basis:100%; margin-top:.3rem; }
+    .filter-btn, .export-btn { padding:.5rem .9rem; }
+
+    /* Detalle como hoja inferior */
+    .modal-overlay { align-items:flex-end; }
+    .modal { width:100%; max-width:none; max-height:92dvh; border-radius:26px 26px 0 0; padding:1.4rem 1.1rem calc(1.4rem + env(safe-area-inset-bottom)); }
+    .modal-title { font-size:1.25rem; }
+    .photo-grid img { width:calc(50% - .3rem); height:110px; }
+    .status-btn { flex:1 1 calc(50% - .3rem); min-width:0; }
+}
+@media (max-width: 380px) {
+    .nav-logo { font-size:1.02rem; }
+    .stats { grid-template-columns:1fr; }
+    .kpis { grid-template-columns:1fr; }
+    .page-btn { padding:.4rem .8rem; }
+}
+
+/* Tabla → tarjetas en tablet y celular */
+@media (max-width: 900px) {
+    /* Tabla → tarjetas */
+    .table-wrap { background:transparent; border:none; box-shadow:none; overflow:visible; border-radius:0; }
+    table, tbody { display:block; }
+    thead { display:none; }
+    tbody tr { display:block; background:var(--surface); border:1px solid var(--line) !important; border-radius:22px;
+        padding:.9rem 1.1rem; margin-bottom:.8rem; box-shadow:var(--shadow); }
+    tbody tr:hover { background:var(--surface); }
+    tbody td { display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:.4rem 0; text-align:right; }
+    tbody td::before { content:attr(data-label); flex-shrink:0; text-align:left; font-size:.68rem; font-weight:900;
+        letter-spacing:.07em; text-transform:uppercase; color:var(--muted); }
+    tbody td.td-type { display:block; text-align:left; font-size:1.05rem; padding-bottom:.55rem; margin-bottom:.3rem; border-bottom:1px solid var(--line); }
+    tbody td.td-type::before { display:none; }
+    tbody td.td-addr { max-width:none; white-space:normal; overflow:visible; text-overflow:clip; }
+    tbody td.td-addr, tbody td.td-date { font-size:.84rem; }
+    tbody td.empty { display:block; text-align:center; padding:2.2rem 1rem; }
+    tbody td.empty::before { display:none; }
+    .pagination { background:var(--surface); border:1px solid var(--line); border-radius:22px; box-shadow:var(--shadow); padding:.9rem 1rem; justify-content:center; }
+
+}
+@media (max-width: 430px) {
+    .nav-logo-mark { display:none; }
+    .nav-logo { font-size:1.15rem; }
+    .logout-btn { padding:.5rem .85rem; }
+}

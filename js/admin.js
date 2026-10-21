@@ -374,17 +374,17 @@ function renderTable() {
     } else {
         tbody.innerHTML = page.map(r => `
             <tr onclick="openModal('${r.id}')">
-                <td class="td-type">${escHtml(r.type) || '—'}</td>
-                <td class="td-addr" title="${escHtml(r.address)}">${escHtml(r.address) || '—'}</td>
-                <td><span class="badge badge-${r.severity}">${SEV_LABEL[r.severity] || r.severity}</span></td>
-                <td><span class="badge badge-${r.status}">${STATUS_LABEL[r.status] || r.status}</span></td>
-                <td>${r.photos && r.photos.length
+                <td data-label="Tipo de daño" class="td-type">${escHtml(r.type) || '—'}</td>
+                <td data-label="Dirección" class="td-addr" title="${escHtml(r.address)}">${escHtml(r.address) || '—'}</td>
+                <td data-label="Severidad"><span class="badge badge-${r.severity}">${SEV_LABEL[r.severity] || r.severity}</span></td>
+                <td data-label="Estado"><span class="badge badge-${r.status}">${STATUS_LABEL[r.status] || r.status}</span></td>
+                <td data-label="Fotos">${r.photos && r.photos.length
             ? `<span class="photos-count">📷 ${r.photos.length}</span>`
             : `<span style="color:var(--gray);font-size:.8rem;">—</span>`}
                 </td>
-                <td>${r.apoyos ? `<span class="photos-count">👀 ${r.apoyos}</span>` : `<span style="color:var(--gray);font-size:.8rem;">—</span>`}</td>
-                <td class="td-date">${timeAgo(r.timestamp)}</td>
-                <td class="td-date">${escHtml(r.reporter) || 'Anónimo'}</td>
+                <td data-label="Apoyos">${r.apoyos ? `<span class="photos-count">👀 ${r.apoyos}</span>` : `<span style="color:var(--gray);font-size:.8rem;">—</span>`}</td>
+                <td data-label="Hace" class="td-date">${timeAgo(r.timestamp)}</td>
+                <td data-label="Reportado por" class="td-date">${escHtml(r.reporter) || 'Anónimo'}</td>
             </tr>
         `).join('');
     }

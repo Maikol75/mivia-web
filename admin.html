@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 	<meta charset="UTF-8"/>
-	<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 	<meta name="theme-color" content="#33CCFF"/>
 
 	<!-- Tema claro/oscuro: se aplica antes de pintar para evitar parpadeo -->
@@ -55,7 +55,7 @@
 		<div class="nav-user">
 			<span class="nav-email" id="nav-email"></span>
 				<button type="button" class="theme-toggle" onclick="toggleTheme()" aria-label="Cambiar entre modo claro y oscuro" title="Cambiar tema"><span class="ico-moon" aria-hidden="true">🌙</span><span class="ico-sun" aria-hidden="true">☀️</span></button>
-			<a href="index.html" class="nav-back">← Mapa público</a>
+			<a href="index.html" class="nav-back" aria-label="Mapa público"><span class="nav-back-arrow">←</span><span class="nav-back-text">Mapa público</span></a>
 			<button class="logout-btn" onclick="doLogout()">Cerrar sesión</button>
 		</div>
 	</nav>

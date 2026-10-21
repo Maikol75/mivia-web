@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 	<meta charset="UTF-8"/>
-	<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 	<meta name="theme-color" content="#33CCFF"/>
 
 	<!-- Tema claro/oscuro: se aplica antes de pintar para evitar parpadeo -->
@@ -34,10 +34,11 @@
 		</svg>
 		<span>Mi</span><em>Vía</em>
 	</div>
-	<div class="nav-links">
+	<div class="nav-links" id="nav-links">
 		<a href="#inicio" class="active">Inicio</a>
 		<a href="#mapa">Mapa</a>
 		<a href="#reporte">Reportar</a>
+		<a href="admin.html" class="nav-links-extra">🛠️ Panel de operador</a>
 	</div>
 	<div class="nav-right">
 		<div class="db-badge offline" id="db-badge">Demo local</div>
@@ -46,6 +47,9 @@
 		</button>
 		<a href="admin.html" class="nav-cta ghost">🛠️ Operador</a>
 		<a href="#reporte" class="nav-cta">+ Reportar</a>
+		<button type="button" class="nav-burger" id="nav-burger" aria-label="Abrir menú" aria-expanded="false" aria-controls="nav-links">
+			<span></span><span></span><span></span>
+		</button>
 	</div>
 </nav>
 
