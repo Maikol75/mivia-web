@@ -12,6 +12,7 @@ import {
 } from "../backend/reportes-service.js";
 
 import { geocodeAddress, reverseGeocode } from "../backend/geocoding-service.js";
+import { addThemedBaseLayer } from "../backend/map-config.js";
 
 /* ──────────── CONSTANTES ──────────── */
 const CUCUTA = [7.8939, -72.5078];
@@ -87,6 +88,7 @@ function setUserPin(lat, lng) {
             zIndexOffset: 1000
         }).addTo(map);
 
+        userPin.on("dragstart", () => userPin.closePopup());
         userPin.on("dragend", e => {
             const pos = e.target.getLatLng();
             userLat = pos.lat.toFixed(5);
@@ -143,20 +145,41 @@ function clearUserPin() {
  */
 async function updateAddressFromCoords(lat, lng) {
     const addressInput = document.getElementById("address");
-    if (!addressInput) return;
-    const previousValue = addressInput.value;
+    const previousValue = addressInput ? addressInput.value : "";
 
-    addressInput.value = "Buscando dirección...";
+    showPinPopup("Buscando dirección…", true);
+    if (addressInput) addressInput.value = "Buscando dirección...";
     const result = await reverseGeocode(lat, lng);
+
+    // Si el pin se movió mientras se buscaba, esta respuesta ya no aplica
+    if (!userPin || userPin.getLatLng().distanceTo([lat, lng]) > 1) return;
 
     if (result) {
         suppressNextSearch = true;
-        addressInput.value = result;
+        if (addressInput) addressInput.value = result;
+        showPinPopup(result, false);
     } else {
-        addressInput.value = previousValue;
+        if (addressInput) addressInput.value = previousValue;
+        showPinPopup("No se pudo obtener la dirección de este punto", false);
         showToast("⚠️", "No se pudo obtener la dirección para ese punto");
     }
     updateSteps();
+}
+
+/** Globo sobre el marcador con la dirección del punto (como "tu ubicación"). */
+function showPinPopup(text, loading) {
+    if (!userPin) return;
+    const html = `<div class="pin-popup-body${loading ? " loading" : ""}">
+                    <span class="pin-popup-label">📍 Dirección del punto</span>
+                    <strong>${escHtml(text)}</strong>
+                  </div>`;
+    if (!userPin.getPopup()) {
+        userPin.bindPopup(html, { closeButton: false, autoClose: false, closeOnClick: false,
+                                  offset: [0, -2], className: "pin-popup", maxWidth: 260 });
+    } else {
+        userPin.setPopupContent(html);
+    }
+    if (!userPin.isPopupOpen()) userPin.openPopup();
 }
 
 /* ──────────── INTEGRACIÓN BACKEND ──────────── */
@@ -236,27 +259,80 @@ function timeAgo(date) {
 /* ──────────── MAPA ──────────── */
 function initMap() {
     map = L.map("map", { center: CUCUTA, zoom: 13 });
-    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
-        attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community',
-        maxZoom: 19
-    }).addTo(map);
+    // Capa base según el proveedor/API key de backend/map-config.js (cambia sola con el tema)
+    addThemedBaseLayer(map);
     markersLayer = L.layerGroup().addTo(map);
     renderMarkers();
+    enableLongPressPin();
+}
+
+/**
+ * Mantener presionado (clic sostenido o toque largo) sobre el mapa coloca el
+ * marcador de dirección en ese punto, sin tener que activar "Marcar en el mapa".
+ */
+const LONG_PRESS_MS = 550;
+const LONG_PRESS_MOVE_PX = 8;
+
+function enableLongPressPin() {
+    const box = map.getContainer();
+    let timer = null, startX = 0, startY = 0, ring = null;
+
+    const cancel = () => {
+        clearTimeout(timer); timer = null;
+        if (ring) { ring.remove(); ring = null; }
+    };
+
+    box.addEventListener("pointerdown", e => {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        // Ignorar marcadores, popups y controles (zoom, atribución)
+        if (e.target.closest(".leaflet-marker-icon, .leaflet-popup, .leaflet-control")) return;
+        cancel();
+        startX = e.clientX; startY = e.clientY;
+
+        const rect = box.getBoundingClientRect();
+        ring = document.createElement("div");
+        ring.className = "press-ring";
+        ring.style.left = (e.clientX - rect.left) + "px";
+        ring.style.top  = (e.clientY - rect.top)  + "px";
+        ring.style.animationDuration = LONG_PRESS_MS + "ms";
+        box.appendChild(ring);
+
+        timer = setTimeout(() => {
+            const latlng = map.mouseEventToLatLng(e);
+            cancel();
+            setUserPin(latlng.lat, latlng.lng);
+            updateAddressFromCoords(latlng.lat, latlng.lng);
+            // Evita que el clic al soltar vuelva a abrir/cerrar algo
+            box.addEventListener("click", ev => ev.stopPropagation(), { capture: true, once: true });
+        }, LONG_PRESS_MS);
+    });
+
+    box.addEventListener("pointermove", e => {
+        if (timer && Math.hypot(e.clientX - startX, e.clientY - startY) > LONG_PRESS_MOVE_PX) cancel();
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(t => box.addEventListener(t, cancel));
+    map.on("zoomstart movestart", cancel);
+    // El menú contextual del toque largo en móvil no debe abrirse sobre el mapa
+    box.addEventListener("contextmenu", e => e.preventDefault());
 }
 
 function makeIcon(color, severity) {
     const glow = severity === "critico" ? `, 0 0 0 4px ${color}33` : "";
     return L.divIcon({
         className: "",
-        html: `<div style="width:18px;height:18px;background:${color};border-radius:50%;border:3px solid rgba(255,255,255,.9);box-shadow:0 2px 8px rgba(0,0,0,.5)${glow};"></div>`,
+        html: `<div style="width:18px;height:18px;background:${color};border-radius:50%;border:3px solid rgba(255,255,255,.9);box-shadow:0 2px 8px rgba(7,25,43,.35)${glow};"></div>`,
         iconSize: [18,18], iconAnchor: [9,9]
     });
 }
 
+/** En el mapa y en la lista solo van los reportes abiertos; los reparados
+ *  quedan en el historial de quien los hizo (app) y en las estadísticas. */
+const estaAbierto = r => ["pending", "review", "progress"].includes(r.status);
+
 function renderMarkers() {
     if (!markersLayer) return;
     markersLayer.clearLayers();
-    allReports.forEach(r => {
+    allReports.filter(estaAbierto).forEach(r => {
         if (!r.lat || !r.lng) return;
         const color = SEVER_COLOR[r.severity] || "#9C94A8";
         const m = L.marker([r.lat, r.lng], { icon: makeIcon(color, r.severity) });
@@ -271,16 +347,30 @@ function renderMarkers() {
         } else {
             photosHtml = `<p class="popup-no-photo">📷 Sin fotos adjuntas</p>`;
         }
+        // Foto de "después" (la agrega un administrador cuando se repara)
+        if (r.afterPhotos && r.afterPhotos.length) {
+            const thumbs = r.afterPhotos.map((url, i) =>
+                `<img class="popup-photo" src="${url}" alt="después ${i+1}"
+                      onclick='openLightbox(${JSON.stringify(r.afterPhotos)}, ${i})' />`
+            ).join("");
+            photosHtml += `<div class="popup-meta" style="margin-top:8px;color:var(--green);font-weight:800;">✨ Después de la reparación</div>
+                           <div class="popup-photos">${thumbs}</div>`;
+        }
+        const apoyosHtml = r.apoyos
+            ? `<div class="popup-meta" style="margin-top:4px;">👀 ${r.apoyos} ${r.apoyos === 1 ? 'persona también lo vio' : 'personas también lo vieron'}</div>`
+            : "";
 
         m.bindPopup(`
             <div class="popup-title">${escHtml(r.type)}</div>
             <div class="popup-meta">📍 ${escHtml(r.address)}</div>
+            ${r.municipio ? `<div class="popup-meta">🏛️ ${escHtml(r.municipio)}${r.sinEntidad ? ' · aún sin entidad en MiVía' : ''}</div>` : ''}
             <div class="popup-meta" style="margin-top:4px;">
                 <span style="color:${color};font-weight:700;">${SEV_LABEL[r.severity] || "—"}</span>
                 &nbsp;·&nbsp; ${STATUS_LABEL[r.status] || "Pendiente"}
             </div>
-            <div style="margin-top:6px;font-size:.82rem;color:#EFE6E2;line-height:1.4;">${escHtml(r.desc || "")}</div>
+            <div style="margin-top:6px;font-size:.82rem;color:var(--text-2);line-height:1.4;">${escHtml(r.desc || "")}</div>
             <div class="popup-meta" style="margin-top:6px;">🕐 ${escHtml(r.date)} · 👤 ${escHtml(r.reporter || "Anónimo")}</div>
+            ${apoyosHtml}
             ${photosHtml}
         `, { maxWidth: 300 });
         m.addTo(markersLayer);
@@ -290,9 +380,9 @@ function renderMarkers() {
 /* ──────────── LISTA DE REPORTES ──────────── */
 function renderList(highlightFirst = false) {
     const container = document.getElementById("report-list-container");
-    const recent = allReports.slice(0, 8);
+    const recent = allReports.filter(estaAbierto).slice(0, 8);
     if (!recent.length) {
-        container.innerHTML = '<p style="color:var(--gray);font-size:.85rem;">Sin reportes aún.</p>';
+        container.innerHTML = '<p class="empty-note">No hay reportes activos.</p>';
         return;
     }
     container.innerHTML = recent.map((r, i) => `
@@ -571,7 +661,8 @@ function mostrarDupModal(dup, distMetros) {
     document.getElementById('dup-type').textContent    = escHtml(dup.type    || '—');
     document.getElementById('dup-address').textContent = escHtml(dup.address || '—');
     document.getElementById('dup-status').textContent  = STATUS_LABEL_DUP[dup.status] || dup.status;
-    document.getElementById('dup-date').textContent    = escHtml(dup.date    || 'Hace un momento');
+    document.getElementById('dup-date').textContent    = (dup.date || 'Hace un momento') +
+        (dup.apoyos ? ` · 👀 ${dup.apoyos} también lo ${dup.apoyos === 1 ? 'vio' : 'vieron'}` : '');
     document.getElementById('dup-dist').textContent    = `📍 ${Math.round(distMetros)} m de distancia`;
     document.getElementById('dup-modal').dataset.lat = dup.lat;
     document.getElementById('dup-modal').dataset.lng = dup.lng;
@@ -858,7 +949,9 @@ window.addEventListener("load", () => {
                     : "✅ Guardado en MiVía — todos los usuarios lo verán al instante";
             } catch (err) {
                 console.error(err);
-                showToast("❌", "No se pudo guardar el reporte. Revisa tu conexión e inténtalo de nuevo.");
+                showToast("❌", (err.message || "").includes("fuera de los municipios")
+                    ? err.message
+                    : "No se pudo guardar el reporte. Revisa tu conexión e inténtalo de nuevo.");
                 btn.disabled = false;
                 btn.innerHTML = "📤 Enviar reporte a la base de datos";
                 return;

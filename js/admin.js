@@ -10,15 +10,19 @@ import {
     logout,
     subscribeReportes,
     updateStatus,
-    deleteReporte
+    deleteReporte,
+    subirFotoDespues,
+    eliminarFotoDespues,
+    getEstadisticas
 } from "../backend/admin-service.js";
+import { addThemedBaseLayer } from "../backend/map-config.js";
 
 /* ──────────── CONSTANTES ──────────── */
 const CUCUTA       = [7.8939, -72.5078];
 const SEV_LABEL    = { critico:'🔴 Crítico', moderado:'🟠 Moderado', leve:'🟢 Leve' };
 // Mismos 5 estados y nombres que la app móvil
 const STATUS_LABEL = { pending:'Pendiente', review:'En revisión', progress:'En reparación', done:'Reparado', rejected:'Rechazado' };
-// Colores de severidad — deben coincidir con las variables --coral/--gold/--green de admin.css
+// Colores de severidad — corresponden a las variables --coral/--gold/--green de theme.css
 const SEVER_COLOR  = { critico:'#F0384F', moderado:'#FFA726', leve:'#2FD480' };
 // Peso de cada severidad para la intensidad del mapa de calor
 const SEV_WEIGHT   = { critico:1.0, moderado:0.6, leve:0.3 };
@@ -31,6 +35,10 @@ let searchTerm     = '';
 let currentPage    = 1;
 const PAGE_SIZE    = 10;
 let currentId      = null;
+let esAdmin        = false;   // solo el rol "admin" ve estadísticas
+let miCiudadId     = null;    // municipio que atiende el moderador (el admin ve todos)
+let todosReportes  = [];
+let esperaStats    = null;
 let reportesUnsub = null;
 let adminMap, adminMarkersLayer;
 let heatLayer      = null;
@@ -106,9 +114,13 @@ function showPanel(user) {
     document.getElementById('login-screen').style.display = 'none';
     document.getElementById('panel').style.display = 'block';
     document.getElementById('nav-email').textContent = user.email;
+    esAdmin = user.rol === 'admin';
+    miCiudadId = user.ciudadId ?? null;
+    document.getElementById('stats-admin').hidden = !esAdmin;
     if (!adminMap) initAdminMap();
     else setTimeout(() => adminMap.invalidateSize(), 50);
     iniciarReportes();
+    if (esAdmin) cargarEstadisticas();
 }
 
 function showLogin() {
@@ -148,7 +160,9 @@ function iniciarReportes() {
     if (reportesUnsub) reportesUnsub();
     reportesUnsub = subscribeReportes(reportes => {
         const prevCount = allReports.length;
-        allReports = reportes;
+        todosReportes = reportes;
+        // Un moderador solo ve y gestiona los reportes de su municipio
+        allReports = esAdmin ? reportes : reportes.filter(r => r.ciudadId === miCiudadId);
         if (prevCount > 0 && allReports.length > prevCount) {
             showToast('🆕', `Nuevo reporte recibido — ${allReports.length} total`);
         }
@@ -156,6 +170,16 @@ function iniciarReportes() {
         renderTable();
         renderAdminMarkers();
         renderHeatPoints();
+        // Si el detalle está abierto, refrescar sus fotos (p. ej. tras subir una de "después")
+        if (currentId && document.getElementById('modal').classList.contains('show')) {
+            const abierto = allReports.find(x => x.id === currentId);
+            if (abierto) renderFotosModal(abierto);
+        }
+        // Las estadísticas se recalculan con calma cuando cambian los reportes
+        if (esAdmin) {
+            clearTimeout(esperaStats);
+            esperaStats = setTimeout(cargarEstadisticas, 1500);
+        }
     }, () => {
         showToast('❌', 'Error al leer los reportes. Revisa la conexión.');
     });
@@ -166,10 +190,8 @@ function iniciarReportes() {
 ══════════════════════════════════════════════════════════════ */
 function initAdminMap() {
     adminMap = L.map('admin-map', { center: CUCUTA, zoom: 13 });
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-        attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community',
-        maxZoom: 19
-    }).addTo(adminMap);
+    // Capa base según el proveedor/API key de backend/map-config.js (cambia sola con el tema)
+    addThemedBaseLayer(adminMap);
     adminMarkersLayer = L.layerGroup().addTo(adminMap);
 
     // Capa de mapa de calor (se activa/desactiva con toggleHeatmap, no se añade al mapa aún)
@@ -178,7 +200,7 @@ function initAdminMap() {
         radius: 26,
         blur: 22,
         maxZoom: 17,
-        gradient: { 0.2: '#2FD480', 0.4: '#FFA726', 0.6: '#FF6B4A', 0.8: '#F0384F', 1.0: '#ff2b2b' }
+        gradient: { 0.2: '#2FD480', 0.4: '#FFA726', 0.6: '#FF8A3D', 0.8: '#F0384F', 1.0: '#ff2b2b' }
     });
 }
 
@@ -348,7 +370,7 @@ function renderTable() {
 
     const tbody = document.getElementById('tabla-body');
     if (!filtered.length) {
-        tbody.innerHTML = '<tr><td colspan="7" class="empty">No hay reportes con estos filtros.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" class="empty">No hay reportes con estos filtros.</td></tr>';
     } else {
         tbody.innerHTML = page.map(r => `
             <tr onclick="openModal('${r.id}')">
@@ -360,6 +382,7 @@ function renderTable() {
             ? `<span class="photos-count">📷 ${r.photos.length}</span>`
             : `<span style="color:var(--gray);font-size:.8rem;">—</span>`}
                 </td>
+                <td>${r.apoyos ? `<span class="photos-count">👀 ${r.apoyos}</span>` : `<span style="color:var(--gray);font-size:.8rem;">—</span>`}</td>
                 <td class="td-date">${timeAgo(r.timestamp)}</td>
                 <td class="td-date">${escHtml(r.reporter) || 'Anónimo'}</td>
             </tr>
@@ -407,7 +430,7 @@ function exportCSV() {
         'ID', 'Tipo de daño', 'Dirección', 'Severidad', 'Estado',
         'Descripción', 'Reportado por', 'Latitud', 'Longitud',
         'Fecha del reporte', 'Fecha de resolución', 'Tiempo de resolución (h)',
-        'Cantidad de fotos', 'URLs de fotos'
+        'Cantidad de fotos', 'URLs de fotos', 'Apoyos (Yo también lo vi)', 'Fotos de después', 'Municipio'
     ];
 
     const rows = filtered.map(r => {
@@ -426,7 +449,10 @@ function exportCSV() {
             r.resolvedAt ? formatFechaCompleta(r.resolvedAt) : '',
             horas != null ? horas.toFixed(1) : '',
             r.photos ? r.photos.length : 0,
-            r.photos ? r.photos.join(' | ') : ''
+            r.photos ? r.photos.join(' | ') : '',
+            r.apoyos || 0,
+            r.afterPhotos ? r.afterPhotos.join(' | ') : '',
+            r.municipio || ''
         ];
     });
 
@@ -458,6 +484,9 @@ function openModal(id) {
 
     document.getElementById('m-title').textContent    = r.type    || '—';
     document.getElementById('m-addr').textContent     = r.address || '—';
+    document.getElementById('m-municipio').textContent = r.municipio
+        ? `${r.municipio}${r.departamento ? ', ' + r.departamento : ''}${r.sinEntidad ? ' · sin entidad en MiVía (solo el admin puede gestionarlo)' : ''}`
+        : (r.sinEntidad ? 'Sin entidad asignada' : '—');
     document.getElementById('m-desc').textContent     = r.desc    || 'Sin descripción.';
     document.getElementById('m-reporter').textContent = r.reporter || 'Ciudadano anónimo';
     document.getElementById('m-date').textContent     = timeAgo(r.timestamp);
@@ -478,16 +507,11 @@ function openModal(id) {
         `<span class="badge badge-${r.severity}">${SEV_LABEL[r.severity] || r.severity}</span>
          <span class="badge badge-${r.status}">${STATUS_LABEL[r.status] || r.status}</span>`;
 
-    const photosSection = document.getElementById('m-photos-section');
-    const photosGrid    = document.getElementById('m-photos');
-    if (r.photos && r.photos.length) {
-        photosSection.style.display = 'block';
-        photosGrid.innerHTML = r.photos.map(url =>
-            `<img src="${url}" alt="foto" onclick="openLightbox('${url}')" />`
-        ).join('');
-    } else {
-        photosSection.style.display = 'none';
-    }
+    document.getElementById('m-apoyos').textContent = r.apoyos
+        ? `${r.apoyos} ${r.apoyos === 1 ? 'persona también lo vio' : 'personas también lo vieron'}`
+        : 'Nadie más lo ha confirmado todavía';
+
+    renderFotosModal(r);
 
     ['pending', 'review', 'progress', 'done', 'rejected'].forEach(s => {
         document.getElementById('btn-' + s).classList.toggle('current', r.status === s);
@@ -505,6 +529,187 @@ function openModal(id) {
 function closeModal() {
     document.getElementById('modal').classList.remove('show');
     currentId = null;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   FOTOS DEL DETALLE: "antes" y "después"
+══════════════════════════════════════════════════════════════ */
+function renderFotosModal(r) {
+    const photosSection = document.getElementById('m-photos-section');
+    const photosGrid    = document.getElementById('m-photos');
+    if (r.photos && r.photos.length) {
+        photosSection.style.display = 'block';
+        photosGrid.innerHTML = r.photos.map(url =>
+            `<img src="${url}" alt="foto" onclick="openLightbox('${url}')" />`
+        ).join('');
+    } else {
+        photosSection.style.display = 'none';
+    }
+
+    // "Después": la ven todos; la agregan o quitan el admin y el moderador del municipio
+    const gestiona     = esAdmin || (r.ciudadId != null && r.ciudadId === miCiudadId);
+    const afterSection = document.getElementById('m-after-section');
+    const afterGrid    = document.getElementById('m-after-photos');
+    const fotos = r.afterPhotos || [];
+    afterSection.style.display = (fotos.length || gestiona) ? 'block' : 'none';
+    document.getElementById('m-after-admin').hidden = !gestiona;
+    afterGrid.innerHTML = fotos.length
+        ? fotos.map((url, i) => `
+            <div class="after-thumb">
+                <img src="${url}" alt="después" onclick="openLightbox('${url}')" />
+                ${gestiona ? `<button class="after-remove" title="Quitar foto" onclick="quitarDespues(${i})">✕</button>` : ''}
+            </div>`).join('')
+        : '<span style="color:var(--gray);font-size:.85rem;">Aún no hay foto de cómo quedó la vía.</span>';
+}
+
+async function subirDespues(input) {
+    const file = input.files && input.files[0];
+    input.value = '';
+    if (!file || !currentId) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+        showToast('⚠️', 'Formato no permitido (usa JPG, PNG o WEBP)');
+        return;
+    }
+    const label = document.getElementById('after-upload-label');
+    label.classList.add('loading');
+    try {
+        await subirFotoDespues(currentId, file);
+        showToast('✨', 'Foto de "después" agregada');
+    } catch (e) {
+        showToast('❌', e.message || 'No se pudo subir la foto');
+    } finally {
+        label.classList.remove('loading');
+    }
+}
+
+async function quitarDespues(indice) {
+    const r = allReports.find(x => x.id === currentId);
+    const ruta = r?.afterPaths?.[indice];
+    if (!ruta || !confirmarQuitar()) return;
+    try {
+        await eliminarFotoDespues(ruta);
+        showToast('🗑️', 'Foto quitada');
+    } catch (e) {
+        showToast('❌', e.message);
+    }
+}
+
+// Confirmación simple sin diálogos del navegador: segundo clic en 3 s
+let quitarPendiente = 0;
+function confirmarQuitar() {
+    if (Date.now() - quitarPendiente < 3000) { quitarPendiente = 0; return true; }
+    quitarPendiente = Date.now();
+    showToast('⚠️', 'Haz clic otra vez en ✕ para confirmar');
+    return false;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   ESTADÍSTICAS (solo administradores)
+══════════════════════════════════════════════════════════════ */
+const ESTADO_DB = [
+    ['pendiente',     'Pendiente',     '#FFA726'],
+    ['en_revision',   'En revisión',   '#4FA3FF'],
+    ['en_reparacion', 'En reparación', '#7C5CFF'],
+    ['reparado',      'Reparado',      '#2FD480'],
+    ['rechazado',     'Rechazado',     '#9C94A8'],
+];
+const GRAVEDAD_DB = [['alta', '🔴 Crítico', '#F0384F'], ['media', '🟠 Moderado', '#FFA726'], ['baja', '🟢 Leve', '#2FD480']];
+const MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+
+function duracion(horas) {
+    if (horas == null) return '—';
+    if (horas < 1)  return `${Math.round(horas * 60)} min`;
+    if (horas < 48) return `${Math.round(horas)} h`;
+    return `${Math.round(horas / 24)} días`;
+}
+
+function barra(etiqueta, valor, maximo, color, detalle) {
+    const pct = maximo ? Math.round(100 * valor / maximo) : 0;
+    return `
+        <div class="bar-row">
+            <div class="bar-top"><span>${escHtml(etiqueta)}</span><strong>${detalle ?? valor}</strong></div>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${color}"></div></div>
+        </div>`;
+}
+
+async function cargarEstadisticas() {
+    if (!esAdmin) return;
+    const tag = document.getElementById('stats-actualizado');
+    tag.textContent = 'Calculando…';
+    let e;
+    try {
+        e = await getEstadisticas();
+    } catch (err) {
+        tag.textContent = 'Error';
+        document.getElementById('stats-kpis').innerHTML =
+            `<p style="color:var(--coral)">${escHtml(err.message)}</p>`;
+        return;
+    }
+    tag.textContent = 'Actualizado ' + new Date(e.generado_en).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
+
+    const kpis = [
+        ['📋', e.total, 'Reportes'],
+        ['✅', e.porcentaje_reparados == null ? '—' : `${Math.round(e.porcentaje_reparados)}%`, 'Reparados (sin rechazados)'],
+        ['⏱️', duracion(e.horas_promedio_reparacion), 'Tiempo promedio de reparación'],
+        ['⌛', e.abiertos_mas_de_30_dias, 'Abiertos hace más de 30 días'],
+        ['👀', e.total_apoyos, '“Yo también lo vi” en total'],
+    ];
+    document.getElementById('stats-kpis').innerHTML = kpis.map(([i, n, l]) =>
+        `<div class="kpi"><span class="kpi-i">${i}</span><span class="kpi-n">${n}</span><span class="kpi-l">${l}</span></div>`
+    ).join('');
+
+    const total = e.total || 0;
+    document.getElementById('stats-estado').innerHTML = total
+        ? ESTADO_DB.map(([k, l, c]) => barra(l, e.por_estado[k] || 0, total, c)).join('')
+        : '<p class="stats-empty">Todavía no hay reportes.</p>';
+
+    document.getElementById('stats-gravedad').innerHTML = total
+        ? GRAVEDAD_DB.map(([k, l, c]) => barra(l, e.por_gravedad[k] || 0, total, c)).join('')
+        : '<p class="stats-empty">Sin datos.</p>';
+
+    const cats = e.por_categoria || [];
+    const maxCat = Math.max(1, ...cats.map(c => c.total));
+    document.getElementById('stats-categorias').innerHTML = cats.length
+        ? cats.map(c => barra(c.categoria, c.total, maxCat, '#33CCFF', `${c.total} · ${c.reparados} reparados`)).join('')
+        : '<p class="stats-empty">Sin datos.</p>';
+
+    const meses = e.por_mes || [];
+    const maxMes = Math.max(1, ...meses.flatMap(m => [m.creados, m.reparados]));
+    document.getElementById('stats-meses').innerHTML = `
+        <div class="month-chart">
+            ${meses.map(m => `
+                <div class="month-col">
+                    <div class="month-bars">
+                        <div class="mb created" style="height:${Math.max(2, 100 * m.creados / maxMes)}%" title="${m.creados} creados"><span>${m.creados}</span></div>
+                        <div class="mb fixed"   style="height:${Math.max(2, 100 * m.reparados / maxMes)}%" title="${m.reparados} reparados"><span>${m.reparados}</span></div>
+                    </div>
+                    <div class="month-label">${MESES[parseInt(m.mes.split('-')[1]) - 1]}</div>
+                </div>`).join('')}
+        </div>
+        <div class="month-legend"><span class="dot created"></span>Creados <span class="dot fixed"></span>Reparados</div>`;
+
+    const muns = e.por_municipio || [];
+    const maxMun = Math.max(1, ...muns.map(m => m.total));
+    document.getElementById('stats-municipios').innerHTML = muns.length
+        ? muns.map(m => barra(m.atendido ? m.municipio : `${m.municipio} (sin entidad)`, m.total, maxMun,
+                              m.atendido ? '#33CCFF' : '#9C94A8', `${m.total} · ${m.reparados} reparados`)).join('')
+        : '<p class="stats-empty">Sin datos.</p>';
+
+    const top = e.mas_apoyados || [];
+    document.getElementById('stats-apoyados').innerHTML = top.length
+        ? top.map(r => `
+            <div class="top-row" onclick="openModal('${r.id}')">
+                <span class="top-n">👀 ${r.apoyos}</span>
+                <span class="top-t">#${r.id} · ${escHtml(r.categoria)}<small>${escHtml(r.direccion || 'Sin dirección')}</small></span>
+            </div>`).join('')
+        : '<p class="stats-empty">Ningún reporte abierto tiene apoyos todavía.</p>';
+
+    document.getElementById('stats-participacion').innerHTML = [
+        ['👥', 'Usuarios registrados', e.usuarios_registrados],
+        ['📱', 'Reportes desde la app (con cuenta)', e.reportes_con_cuenta],
+        ['🌐', 'Reportes anónimos desde la web', e.reportes_anonimos],
+        ['📍', 'Reportes en municipios sin entidad', e.sin_entidad ?? 0],
+    ].map(([i, l, n]) => `<div class="part-row"><span>${i} ${l}</span><strong>${n}</strong></div>`).join('');
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -586,6 +791,9 @@ window.onSearch       = onSearch;
 window.toggleMapFullscreen = toggleMapFullscreen;
 window.toggleHeatmap  = toggleHeatmap;
 window.exportCSV      = exportCSV;
+window.cargarEstadisticas = cargarEstadisticas;
+window.subirDespues   = subirDespues;
+window.quitarDespues  = quitarDespues;
 
 /* ══════════════════════════════════════════════════════════════════
    INICIALIZACIÓN
@@ -635,3 +843,16 @@ window.addEventListener('load', () => {
         }
     });
 });
+// Usuario: igual que en la app, solo minúsculas, números, punto y guion bajo
+(() => {
+    const campo = document.getElementById('login-user');
+    if (!campo) return;
+    campo.addEventListener('input', () => {
+        const limpio = campo.value.toLowerCase().replace(/[^a-z0-9_.]/g, '');
+        if (limpio !== campo.value) {
+            const pos = Math.max(0, (campo.selectionEnd ?? limpio.length) - (campo.value.length - limpio.length));
+            campo.value = limpio;
+            campo.setSelectionRange(pos, pos);
+        }
+    });
+})();

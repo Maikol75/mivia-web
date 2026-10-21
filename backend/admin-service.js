@@ -12,6 +12,7 @@ import {
     ESTADO_WEB_A_DB
 } from "./supabase-client.js";
 import { DOMINIO_INTERNO, BUCKET_FOTOS } from "./supabase-config.js";
+import { comprimirFoto } from "./reportes-service.js";
 
 export { isSupabaseReady };
 
@@ -25,7 +26,7 @@ function correoInterno(usuario) {
 async function miPerfil(userId) {
     const { data, error } = await supabase
         .from("perfiles")
-        .select("id, usuario, nombre, rol")
+        .select("id, usuario, nombre, rol, ciudad_id, ciudades(nombre)")
         .eq("id", userId)
         .single();
     if (error) return null;
@@ -61,7 +62,11 @@ export function onAuthChange(callback, onDenied) {
                 return;
             }
             callback({
-                email:   `${perfil.nombre} (@${perfil.usuario})`,
+                email:   perfil.rol === "admin"
+                    ? `${perfil.nombre} (@${perfil.usuario}) · Admin`
+                    : `${perfil.nombre} (@${perfil.usuario}) · Moderador de ${perfil.ciudades?.nombre || "sin municipio"}`,
+                ciudadId: perfil.ciudad_id,
+                ciudadNombre: perfil.ciudades?.nombre || null,
                 usuario: perfil.usuario,
                 nombre:  perfil.nombre,
                 rol:     perfil.rol
@@ -143,4 +148,59 @@ export async function deleteReporte(reporteId, photoPaths = []) {
     if (error) throw error;
     if (!data.length) throw new Error("No tienes permiso para eliminar este reporte.");
     recargarReportes();
+}
+
+// ════════════════ FOTO DE "DESPUÉS" (admin o moderador del municipio) ═
+
+/**
+ * Sube una foto de cómo quedó la reparación.
+ * La base de datos solo lo permite al admin o al moderador del municipio.
+ * @param {string} reporteId
+ * @param {File}   file
+ */
+export async function subirFotoDespues(reporteId, file) {
+    const { data: { session } } = await supabase.auth.getSession();
+    const uid = session?.user?.id;
+    if (!uid) throw new Error("Debes iniciar sesión.");
+
+    const blob = await comprimirFoto(file);
+    const ruta = `${uid}/${reporteId}/despues-${Date.now()}.jpg`;
+    const { error: errSubida } = await supabase.storage
+        .from(BUCKET_FOTOS)
+        .upload(ruta, blob, { contentType: "image/jpeg", upsert: false });
+    if (errSubida) throw new Error("No se pudo subir la foto.");
+
+    const { error } = await supabase
+        .from("reporte_fotos")
+        .insert({ reporte_id: Number(reporteId), ruta, tipo: "despues" });
+    if (error) {
+        await supabase.storage.from(BUCKET_FOTOS).remove([ruta]);
+        throw new Error('Solo el admin o el moderador de este municipio pueden agregar fotos de "después".');
+    }
+    recargarReportes();
+}
+
+/** Quita una foto de "después" (admin o moderador del municipio). */
+export async function eliminarFotoDespues(ruta) {
+    const { error } = await supabase
+        .from("reporte_fotos").delete().eq("ruta", ruta).eq("tipo", "despues");
+    if (error) throw new Error("No se pudo quitar la foto.");
+    await supabase.storage.from(BUCKET_FOTOS).remove([ruta]);
+    recargarReportes();
+}
+
+// ════════════════ ESTADÍSTICAS (solo administradores) ════════════
+
+/**
+ * Resumen para el panel de estadísticas. La base de datos lo rechaza
+ * si quien lo pide no es administrador.
+ * @param {number|null} ciudadId  null = todas las ciudades
+ */
+export async function getEstadisticas(ciudadId = null) {
+    const { data, error } = await supabase.rpc(
+        "estadisticas",
+        ciudadId ? { p_ciudad_id: ciudadId } : {}
+    );
+    if (error) throw new Error(error.message);
+    return data;
 }

@@ -42,8 +42,8 @@ export const ESTADO_WEB_A_DB = {
 // Columnas que se piden de cada reporte (con su categoría y fotos)
 export const COLUMNAS_REPORTE =
     "id, ciudad_id, categoria_id, descripcion, severidad, lat, lng, direccion, " +
-    "estado, reportero_nombre, created_at, resuelto_en, " +
-    "categorias(nombre), reporte_fotos(ruta)";
+    "estado, reportero_nombre, created_at, resuelto_en, apoyos, municipio_codigo, " +
+    "categorias(nombre), reporte_fotos(ruta, tipo), municipios(nombre, departamento)";
 
 export function urlFoto(ruta) {
     return supabase.storage.from(BUCKET_FOTOS).getPublicUrl(ruta).data.publicUrl;
@@ -51,7 +51,9 @@ export function urlFoto(ruta) {
 
 /** Convierte una fila de `reportes` al objeto que usa el frontend. */
 export function filaAReporte(f) {
-    const fotos = (f.reporte_fotos || []).map(x => x.ruta);
+    const todas  = f.reporte_fotos || [];
+    const antes   = todas.filter(x => (x.tipo || "antes") === "antes").map(x => x.ruta);
+    const despues = todas.filter(x => x.tipo === "despues").map(x => x.ruta);
     return {
         id:          String(f.id),
         categoriaId: f.categoria_id,
@@ -67,8 +69,14 @@ export function filaAReporte(f) {
         reporter:    f.reportero_nombre || "Ciudadano anónimo",
         timestamp:   f.created_at ? new Date(f.created_at) : null,
         resolvedAt:  f.resuelto_en ? new Date(f.resuelto_en) : null,
-        photoPaths:  fotos,
-        photos:      fotos.map(urlFoto)
+        apoyos:      f.apoyos || 0,                 // "Yo también lo vi"
+        municipio:   f.municipios?.nombre || null,  // municipio del daño (límites del DANE)
+        departamento: f.municipios?.departamento || null,
+        sinEntidad:  f.ciudad_id == null,            // municipio que aún no atiende MiVía
+        photoPaths:  [...antes, ...despues],        // todas (para borrar)
+        photos:      antes.map(urlFoto),            // fotos del daño
+        afterPaths:  despues,
+        afterPhotos: despues.map(urlFoto)           // foto de "después" (la sube un admin)
     };
 }
 

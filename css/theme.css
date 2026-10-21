@@ -1,0 +1,155 @@
+/* ══════════════════════════════════════════════════════════════════
+   MiVía — Tokens de color (modo claro / oscuro) y botón de tema.
+   Compartido por index.html y admin.html. El tema se elige con el
+   atributo  <html data-theme="light|dark">  (ver js/theme.js).
+══════════════════════════════════════════════════════════════════ */
+
+:root,
+:root[data-theme="light"] {
+    color-scheme: light;
+
+    /* Superficies */
+    --bg:          #FFFFFF;
+    --sky:         #F3FBFF;   /* fondo de secciones alternas e inputs */
+    --surface:     #FFFFFF;   /* tarjetas, modales, popups */
+    --nav-bg:      rgba(255,255,255,.92);
+
+    /* Texto */
+    --text:        #07192B;
+    --text-2:      #12304D;
+    --muted:       #4F6580;
+    --placeholder: #8FA3B7;
+
+    /* Líneas y tintes */
+    --line:        #D3EAF6;
+    --tint:        #E3F7FF;
+    --accent-text: #0A7DB5;
+
+    /* Marca */
+    --blue:        #33CCFF;
+    --yellow:      #FFD43B;
+    --yellow-soft: #FFF6D6;
+    --yellow-text: #8A6400;
+
+    /* Botón principal */
+    --btn-bg:       #07192B;
+    --btn-bg-hover: #12304D;
+    --btn-fg:       #FFFFFF;
+
+    /* Estados */
+    --coral:       #C41E3E;
+    --gold:        #E08A00;
+    --amber-text:  #8F5300;
+    --green:       #0B7A47;
+    --violet:      #6A47E8;
+
+    /* Hero */
+    --hero-base:   #33CCFF;
+    --hero-glow-1: rgba(255,255,255,.35);
+    --hero-glow-2: rgba(255,255,255,.28);
+    --hero-text:   #07192B;
+    --hero-accent: #0A4D7A;
+
+    /* Varios */
+    --toast-bg:    #07192B;
+    --footer-bg:   #07192B;
+    --overlay:     rgba(7,25,43,.6);
+    --shadow:      0 10px 34px rgba(7,25,43,.09);
+    --shadow-lg:   0 24px 60px rgba(7,25,43,.16);
+
+    /* Ilustración del hero */
+    --ph-body:     #07192B;
+    --ph-screen:   #EAF8FF;
+    --ph-map:      #DDF3FC;
+    --ph-block:    #C8EAF8;
+    --ph-road:     #FFFFFF;
+    --ph-card:     #FFFFFF;
+
+    --r-lg: 28px;
+    --r-md: 18px;
+    --font-head: 'Nunito', 'Segoe UI', sans-serif;
+    --font-body: 'Nunito', 'Segoe UI', sans-serif;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+
+    --bg:          #08121E;
+    --sky:         #0D1B2B;
+    --surface:     #12263A;
+    --nav-bg:      rgba(8,18,30,.9);
+
+    --text:        #EAF4FB;
+    --text-2:      #C3D6E6;
+    --muted:       #8FA9C0;
+    --placeholder: #5F7B93;
+
+    --line:        #223D55;
+    --tint:        rgba(51,204,255,.13);
+    --accent-text: #5CD6FF;
+
+    --yellow-soft: rgba(255,212,59,.13);
+    --yellow-text: #FFD43B;
+
+    --btn-bg:       #33CCFF;
+    --btn-bg-hover: #6FDDFF;
+    --btn-fg:       #07192B;
+
+    --coral:       #FF5C77;
+    --gold:        #FFB020;
+    --amber-text:  #FFC24D;
+    --green:       #2FD480;
+    --violet:      #A58BFF;
+
+    --hero-base:   #0B1E33;
+    --hero-glow-1: rgba(51,204,255,.22);
+    --hero-glow-2: rgba(51,204,255,.12);
+    --hero-text:   #FFFFFF;
+    --hero-accent: #33CCFF;
+
+    --toast-bg:    #1B3A55;
+    --footer-bg:   #050C14;
+    --overlay:     rgba(2,8,14,.72);
+    --shadow:      0 10px 34px rgba(0,0,0,.35);
+    --shadow-lg:   0 24px 60px rgba(0,0,0,.5);
+
+    --ph-body:     #020A12;
+    --ph-screen:   #0E2236;
+    --ph-map:      #0F2437;
+    --ph-block:    #163550;
+    --ph-road:     #1E4262;
+    --ph-card:     #12263A;
+}
+
+/* Alias para estilos en línea heredados del diseño anterior */
+:root {
+    --gray:       var(--muted);
+    --border:     var(--line);
+    --card:       var(--surface);
+    --white:      var(--surface);
+    --teal:       var(--blue);
+    --teal-light: var(--accent-text);
+}
+
+/* Transición suave al cambiar de tema */
+body, nav, .form-wrapper, .stat, .map-legend, .report-list, input, select, textarea,
+.modal, .dup-modal, .table-wrap, .stat-card, .kpi, .stats-box {
+    transition: background-color .25s ease, border-color .25s ease, color .25s ease;
+}
+
+/* ───────── Botón de alternar tema ───────── */
+.theme-toggle {
+    position: relative; width: 44px; height: 44px; flex-shrink: 0;
+    border-radius: 50%; border: 2px solid var(--line);
+    background: var(--surface); color: var(--text);
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    font-size: 1.15rem; line-height: 1; transition: all .2s;
+}
+.theme-toggle:hover { background: var(--tint); border-color: var(--blue); transform: rotate(-12deg); }
+.theme-toggle:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.theme-toggle .ico-sun, .theme-toggle .ico-moon { position: absolute; transition: opacity .2s, transform .3s; }
+/* En modo claro se muestra la luna (para pasar a oscuro); en oscuro, el sol */
+.theme-toggle .ico-sun  { opacity: 0; transform: rotate(-90deg) scale(.6); }
+.theme-toggle .ico-moon { opacity: 1; transform: none; }
+:root[data-theme="dark"] .theme-toggle .ico-sun  { opacity: 1; transform: none; }
+:root[data-theme="dark"] .theme-toggle .ico-moon { opacity: 0; transform: rotate(90deg) scale(.6); }

@@ -77,7 +77,7 @@ async function ciudadMasCercana(lat, lng) {
  * @param {File} file
  * @returns {Promise<Blob>}
  */
-async function comprimirFoto(file) {
+export async function comprimirFoto(file) {
     const bitmap = await createImageBitmap(file);
     const escala = Math.min(1, FOTO_LADO_MAX_PX / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement("canvas");
@@ -142,6 +142,9 @@ export async function createReporte(report, photoFiles = []) {
     const { data: { session } } = await supabase.auth.getSession();
     const uid = session?.user?.id ?? null;
 
+    // El municipio y la entidad los decide la base de datos según el punto
+    // (límites oficiales del DANE). La ciudad más cercana solo se usa si
+    // todavía no se han cargado los municipios.
     const ciudad = await ciudadMasCercana(report.lat, report.lng);
 
     // La BD exige una descripción de 10 a 1000 caracteres
@@ -166,7 +169,12 @@ export async function createReporte(report, photoFiles = []) {
         })
         .select("id")
         .single();
-    if (error) throw error;
+    if (error) {
+        if ((error.message || "").includes("MIVIA_FUERA_DE_COBERTURA")) {
+            throw new Error("Ese punto está fuera de los municipios de MiVía. Revisa la ubicación en el mapa.");
+        }
+        throw error;
+    }
 
     const fotosSubidas = await uploadPhotos(data.id, uid ?? "anonimo", photoFiles);
     recargarReportes();

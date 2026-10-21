@@ -75,7 +75,7 @@ export async function geocodeAddress(query, limit = 5) {
         limit:          String(limit * 2),
         countrycodes:   "co",
         viewbox:        CUCUTA_VIEWBOX,
-        bounded:        "1",
+        bounded:        "0",   // prioriza Cúcuta, pero también encuentra otros municipios (Ocaña…)
         addressdetails: "1"
     });
 
