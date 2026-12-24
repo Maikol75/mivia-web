@@ -8,6 +8,9 @@
 // Formato: oeste,sur,este,norte (lon,lat,lon,lat)
 const CUCUTA_VIEWBOX = "-72.65,7.78,-72.40,7.98";
 
+// Departamento donde funciona MiVía (Cúcuta, Ocaña, Pamplona…)
+const DEPARTAMENTO = "Norte de Santander";
+
 // Endpoint público de Nominatim
 const NOMINATIM_URL = "https://nominatim.openstreetmap.org/search";
 
@@ -85,7 +88,10 @@ export async function geocodeAddress(query, limit = 5) {
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        const formatted = data.map(formatResult);
+        // Solo Norte de Santander: evita que "terminal" lleve a Bucaramanga.
+        // (Los lugares conocidos de Cúcuta ya los resuelve el catálogo: lugares-service.js)
+        const enDepartamento = data.filter(i => !i.address?.state || i.address.state === DEPARTAMENTO);
+        const formatted = enDepartamento.map(formatResult);
         return deduplicate(formatted).slice(0, limit);
     } catch (err) {
         console.error("Error en geocodificación:", err);

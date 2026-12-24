@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+	<meta charset="UTF-8"/>
+	<!-- Seguridad: solo se cargan scripts, datos e imágenes de estos orígenes. Si cambias de
+	     proveedor de mapa o de proyecto de Supabase, agrega aquí su dominio. -->
+	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://hjlgduznwglolnxoourt.supabase.co https://tiles.openfreemap.org https://tile.openstreetmap.org https://*.basemaps.cartocdn.com https://api.maptiler.com https://api.mapbox.com https://tiles.stadiamaps.com https://maps.geoapify.com; connect-src 'self' https://hjlgduznwglolnxoourt.supabase.co wss://hjlgduznwglolnxoourt.supabase.co https://tiles.openfreemap.org https://nominatim.openstreetmap.org; worker-src 'self' blob:; child-src blob:; object-src 'none'; base-uri 'self'; form-action 'self'"/>
+	<meta name="referrer" content="strict-origin-when-cross-origin"/>
+	<!-- Panel interno: que los buscadores no lo indexen ni sigan sus enlaces -->
+	<meta name="robots" content="noindex, nofollow"/>
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+	<meta name="theme-color" content="#33CCFF"/>
+
+	<!-- Tema claro/oscuro: se aplica antes de pintar para evitar parpadeo -->
+	<script src="../js/comun/tema.js"></script>
+	<title>MiVía — Panel Operador</title>
+	<link rel="icon" type="image/svg+xml" href="../favicon.svg"/>
+
+	<!-- Fuentes -->
+	<link rel="preconnect" href="https://fonts.googleapis.com"/>
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+	<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet"/>
+
+	<!-- Leaflet -->
+	<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+	<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+	<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js" integrity="sha256-65UqrlgGoRAnKfKRuriH3eeDrOhZgZo1SCenduc+SGo=" crossorigin=""></script>
+
+	<!-- Mapa vectorial (el mismo de la vista ciudadana) -->
+	<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin/>
+	<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" integrity="sha256-V2sIX92Uh6ZaGSFTKMHghsB85b9toJtmazgG09AI2uk=" crossorigin=""/>
+	<script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" integrity="sha256-vpYzxNhw4m+zfxz+XFp3GBZnEUAD6hYgeseFDY2ordE=" crossorigin=""></script>
+	<script defer src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.3/leaflet-maplibre-gl.js" integrity="sha256-HDM2eWLndVwaFtH4Vlj9yWtbqjb4Gt/KlJMXTNG1Js4=" crossorigin=""></script>
+
+	<!-- Estilos propios -->
+	<link rel="stylesheet" href="../css/theme.css"/>
+	<link rel="stylesheet" href="../css/admin.css"/>
+	<!-- Cliente de Supabase (UMD con SRI: si el CDN cambiara el archivo, el navegador no lo ejecuta) -->
+	<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
+</head>
+<body>
+
+<!-- ══════════════════ LOGIN ══════════════════ -->
+<div class="login-screen" id="login-screen">
+	<div class="login-box">
+			<div class="login-theme"><button type="button" class="theme-toggle" data-accion="cambiar-tema" aria-label="Cambiar entre modo claro y oscuro" title="Cambiar tema"><span class="ico-moon" aria-hidden="true">🌙</span><span class="ico-sun" aria-hidden="true">☀️</span></button></div>
+			<div class="login-logo">
+				<svg class="login-mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#33CCFF"/><path d="M20 8.5c-4.7 0-8.5 3.7-8.5 8.3 0 6 8.5 14.7 8.5 14.7s8.5-8.7 8.5-14.7c0-4.6-3.8-8.3-8.5-8.3z" fill="#07192B"/><circle cx="20" cy="16.8" r="3.4" fill="#fff"/></svg>
+			<h1>Panel <span>Mi</span><em>Vía</em></h1>
+			<p>Acceso exclusivo para operadores autorizados</p>
+		</div>
+		<div class="login-group">
+			<label>Usuario</label>
+			<input type="text" id="login-user" placeholder="tu_usuario" autocomplete="username" autocapitalize="none" spellcheck="false"/>
+		</div>
+		<div class="login-group">
+			<label>Contraseña</label>
+			<input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password"/>
+		</div>
+		<button class="login-btn" id="login-btn" data-accion="entrar">🔐 Ingresar al panel</button>
+		<p class="login-error" id="login-error"></p>
+		<p class="login-legal"><a href="../privacidad/">Política de privacidad</a></p>
+	</div>
+</div>
+
+<!-- ══════════════════ PANEL ══════════════════ -->
+<div id="panel" style="display:none;">
+
+	<nav>
+		<div class="nav-logo"><svg class="nav-logo-mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#33CCFF"/><path d="M20 8.5c-4.7 0-8.5 3.7-8.5 8.3 0 6 8.5 14.7 8.5 14.7s8.5-8.7 8.5-14.7c0-4.6-3.8-8.3-8.5-8.3z" fill="#07192B"/><circle cx="20" cy="16.8" r="3.4" fill="#fff"/></svg><span>Panel</span><em>Operador</em></div>
+		<div class="nav-user">
+			<span class="nav-email" id="nav-email"></span>
+				<button type="button" class="theme-toggle" data-accion="cambiar-tema" aria-label="Cambiar entre modo claro y oscuro" title="Cambiar tema"><span class="ico-moon" aria-hidden="true">🌙</span><span class="ico-sun" aria-hidden="true">☀️</span></button>
+			<a href="../" class="nav-back" aria-label="Mapa público"><span class="nav-back-arrow">←</span><span class="nav-back-text">Mapa público</span></a>
+			<button class="logout-btn" data-accion="salir">Cerrar sesión</button>
+		</div>
+	</nav>
+
+	<div class="wrapper">
+
+		<!-- HEADER -->
+		<div class="page-header">
+			<div>
+				<h1>Panel de Operador</h1>
+				<p>Gestiona y actualiza el estado de los reportes ciudadanos en tiempo real</p>
+			</div>
+			<div class="live-badge">🔴 Supabase en vivo</div>
+		</div>
+
+		<!-- STATS -->
+		<div class="stats">
+			<div class="stat-card">
+				<div class="stat-icon">📋</div>
+				<div class="n" id="s-total">—</div>
+				<div class="l">Reportes totales</div>
+			</div>
+			<div class="stat-card">
+				<div class="stat-icon">⏳</div>
+				<div class="n c-gold" id="s-pending">—</div>
+				<div class="l">Pendientes</div>
+			</div>
+			<div class="stat-card">
+				<div class="stat-icon">🔧</div>
+				<div class="n c-prog" id="s-progress">—</div>
+				<div class="l">En revisión o reparación</div>
+			</div>
+			<div class="stat-card">
+				<div class="stat-icon">✅</div>
+				<div class="n c-green" id="s-done">—</div>
+				<div class="l">Reparados</div>
+			</div>
+			<div class="stat-card">
+				<div class="stat-icon">⏱️</div>
+				<div class="n" id="s-avg-time">—</div>
+				<div class="l">Resolución promedio</div>
+			</div>
+		</div>
+
+		<!-- MAPA ADMIN -->
+		<div class="map-section" id="map-section">
+			<div class="map-section-header">
+				<div class="map-section-title">🗺️ Distribución geográfica</div>
+				<div class="map-header-actions">
+					<span class="map-count-tag" id="map-count-tag">Cargando...</span>
+					<button class="heatmap-btn" id="heatmap-btn" data-accion="calor" title="Alternar mapa de calor">🔥 Mapa de calor</button>
+					<button class="fullscreen-btn" id="fullscreen-btn" data-accion="pantalla-completa" title="Pantalla completa">⛶ Pantalla completa</button>
+				</div>
+			</div>
+			<div id="admin-map"></div>
+		</div>
+
+		<!-- ESTADÍSTICAS (solo administradores) -->
+		<section class="stats-admin" id="stats-admin" hidden>
+			<div class="map-section-header">
+				<div class="map-section-title">📊 Estadísticas · solo administradores</div>
+				<div class="map-header-actions">
+						<span class="map-count-tag" id="stats-actualizado">—</span>
+					<button class="heatmap-btn" data-accion="actualizar-estadisticas" title="Actualizar estadísticas">↻ Actualizar</button>
+				</div>
+			</div>
+			<div class="kpis" id="stats-kpis"></div>
+			<div class="stats-grid">
+				<div class="stats-box"><h4>Reportes por estado</h4><div id="stats-estado"></div></div>
+				<div class="stats-box"><h4>Últimos 6 meses</h4><div id="stats-meses"></div></div>
+				<div class="stats-box"><h4>Tipos de daño</h4><div id="stats-categorias"></div></div>
+				<div class="stats-box"><h4>Gravedad</h4><div id="stats-gravedad"></div></div>
+				<div class="stats-box"><h4>Municipios</h4><div id="stats-municipios"></div></div>
+				<div class="stats-box"><h4>Más apoyados (“Yo también lo vi”)</h4><div id="stats-apoyados"></div></div>
+				<div class="stats-box"><h4>Participación</h4><div id="stats-participacion"></div></div>
+			</div>
+		</section>
+
+		<!-- SEARCH + FILTERS -->
+		<div class="filters-row">
+			<div class="search-wrap">
+				<span class="search-icon">🔍</span>
+				<input class="search-input" id="search-input"
+				       placeholder="Buscar por tipo, dirección o reportero..."/>
+			</div>
+			<div class="filter-sep"></div>
+			<span class="filter-label">Severidad:</span>
+			<button class="filter-btn active" data-sev="todos">Todos</button>
+			<button class="filter-btn" data-sev="critico">🔴 Crítico</button>
+			<button class="filter-btn" data-sev="moderado">🟠 Moderado</button>
+			<button class="filter-btn" data-sev="leve">🟢 Leve</button>
+			<div class="filter-sep"></div>
+			<span class="filter-label">Estado:</span>
+			<button class="filter-btn active" data-status="todos">Todos</button>
+			<button class="filter-btn" data-status="pending">Pendiente</button>
+			<button class="filter-btn" data-status="review">En revisión</button>
+			<button class="filter-btn" data-status="progress">En reparación</button>
+			<button class="filter-btn" data-status="done">Reparado</button>
+			<button class="filter-btn" data-status="rejected">Rechazado</button>
+			<div class="filter-sep"></div>
+			<button class="export-btn" id="export-btn" data-accion="exportar" title="Exportar reportes filtrados a CSV">⬇️ Exportar CSV</button>
+		</div>
+
+		<!-- TABLE + PAGINATION -->
+		<div class="table-wrap">
+			<table>
+				<thead>
+				<tr>
+					<th>Tipo de daño</th>
+					<th>Dirección</th>
+					<th>Severidad</th>
+					<th>Estado</th>
+					<th>Fotos</th>
+					<th title="Personas que dijeron &quot;Yo también lo vi&quot;">👀 Apoyos</th>
+					<th>Hace</th>
+					<th>Reportado por</th>
+				</tr>
+				</thead>
+				<tbody id="tabla-body">
+				<tr><td colspan="8" class="empty">Cargando reportes...</td></tr>
+				</tbody>
+			</table>
+			<div class="pagination">
+				<span class="page-info" id="page-info">—</span>
+				<div class="page-btns">
+					<button class="page-btn" id="btn-prev" data-accion="pagina" data-paso="-1" disabled>← Anterior</button>
+					<span class="page-current" id="page-current">1 / 1</span>
+					<button class="page-btn" id="btn-next" data-accion="pagina" data-paso="1" disabled>Siguiente →</button>
+				</div>
+			</div>
+		</div>
+
+	</div><!-- /wrapper -->
+
+	<!-- MODAL DETALLE -->
+	<div class="modal-overlay" id="modal">
+		<div class="modal">
+			<div class="modal-header">
+				<div class="modal-title" id="m-title">—</div>
+				<button class="modal-close" data-accion="cerrar-detalle">✕</button>
+			</div>
+			<div class="modal-badges" id="m-badges"></div>
+
+			<div class="modal-section">
+				<div class="modal-label">📍 Dirección</div>
+				<div class="modal-value" id="m-addr">—</div>
+			</div>
+			<div class="modal-section">
+				<div class="modal-label">🏛️ Municipio (DANE)</div>
+				<div class="modal-value" id="m-municipio">—</div>
+			</div>
+			<div class="modal-section">
+				<div class="modal-label">📝 Descripción</div>
+				<div class="modal-value" id="m-desc">—</div>
+			</div>
+			<div class="modal-section">
+				<div class="modal-label">👤 Reportado por</div>
+				<div class="modal-value" id="m-reporter">—</div>
+			</div>
+			<div class="modal-section">
+				<div class="modal-label">📌 Coordenadas GPS</div>
+				<div class="modal-value" id="m-coords">—</div>
+				<a class="map-link-btn" id="m-gmaps" href="#" target="_blank" rel="noopener">
+					🗺️ Ver en Google Maps
+				</a>
+			</div>
+			<div class="modal-section">
+				<div class="modal-label">🕐 Tiempo desde el reporte</div>
+				<div class="modal-value" id="m-date">—</div>
+			</div>
+			<div class="modal-section">
+				<div class="modal-label">👀 Yo también lo vi</div>
+				<div class="modal-value" id="m-apoyos">—</div>
+			</div>
+			<div class="modal-section" id="m-photos-section" style="display:none;">
+				<div class="modal-label">📷 Fotos del daño (antes)</div>
+				<div class="photo-grid" id="m-photos"></div>
+			</div>
+			<div class="modal-section" id="m-after-section" style="display:none;">
+				<div class="modal-label">✨ Después de la reparación</div>
+				<div class="photo-grid" id="m-after-photos"></div>
+				<div id="m-after-admin" hidden>
+					<label class="after-upload-btn" id="after-upload-label">
+						📷 Agregar foto de “después”
+						<input type="file" id="after-input" accept="image/jpeg,image/png,image/webp" hidden/>
+					</label>
+					<p class="after-hint">Admin o moderador del municipio. Usa ✕ sobre una foto para quitarla.</p>
+				</div>
+			</div>
+
+			<div class="status-actions">
+				<button class="status-btn pending"  id="btn-pending"  data-accion="estado" data-estado="pending">⏳ Pendiente</button>
+				<button class="status-btn review"   id="btn-review"   data-accion="estado" data-estado="review">🔍 En revisión</button>
+				<button class="status-btn progress" id="btn-progress" data-accion="estado" data-estado="progress">🚧 En reparación</button>
+				<button class="status-btn done"     id="btn-done"     data-accion="estado" data-estado="done">✅ Reparado</button>
+				<button class="status-btn rejected" id="btn-rejected" data-accion="estado" data-estado="rejected">✖ Rechazado</button>
+			</div>
+
+			<!-- Zona de eliminación — solo visible cuando status = done -->
+			<div class="delete-zone" id="delete-zone">
+				<p class="delete-hint">Este reporte está <strong>reparado o rechazado</strong>. Puedes eliminarlo permanentemente de la base de datos.</p>
+				<button class="btn-delete" data-accion="pedir-borrado">🗑️ Eliminar reporte</button>
+				<div class="confirm-zone" id="confirm-zone">
+					<p class="confirm-msg">¿Confirmar eliminación? Esta acción <strong>no se puede deshacer</strong> y borrará el reporte, su historial y sus fotos.</p>
+					<div class="confirm-btns">
+						<button class="confirm-no"  data-accion="cancelar-borrado">Cancelar</button>
+						<button class="confirm-yes" data-accion="confirmar-borrado">Sí, eliminar</button>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- LIGHTBOX -->
+	<div class="lightbox" id="lightbox">
+		<button class="lightbox-close" data-accion="cerrar-foto">✕</button>
+		<img id="lb-img" src="" alt="foto"/>
+	</div>
+
+	<!-- TOAST -->
+	<div class="toast" id="toast">
+		<span id="toast-icon">✅</span>
+		<span id="toast-msg">Estado actualizado</span>
+	</div>
+
+</div><!-- /panel -->
+
+<!-- Lógica del panel (módulos ES: js/operador/) -->
+<script type="module" src="../js/operador/main.js"></script>
+
+</body>
+</html>

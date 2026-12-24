@@ -128,6 +128,20 @@ export async function uploadPhotos(reporteId, carpeta, files) {
 
 // ─── Crear reporte ─────────────────────────────────────────────────
 
+/** Traduce los errores con código MIVIA_* que lanza la base de datos. */
+function mensajeParaUsuario(mensaje) {
+    if (mensaje.includes("MIVIA_FUERA_DE_COBERTURA")) {
+        return "Ese punto está fuera de los municipios de MiVía. Revisa la ubicación en el mapa.";
+    }
+    if (mensaje.includes("MIVIA_LIMITE_REPORTES")) {
+        return "Enviaste varios reportes seguidos. Espera unos minutos e inténtalo de nuevo.";
+    }
+    if (mensaje.includes("MIVIA_LIMITE_ANONIMOS")) {
+        return "Hay demasiados reportes sin cuenta en este momento. Inténtalo en un rato o usa la app con tu cuenta.";
+    }
+    return null;
+}
+
 /**
  * Crea un nuevo reporte. Funciona con o sin sesión iniciada:
  * sin sesión queda como reporte anónimo con el nombre que escribió la persona.
@@ -170,8 +184,11 @@ export async function createReporte(report, photoFiles = []) {
         .select("id")
         .single();
     if (error) {
-        if ((error.message || "").includes("MIVIA_FUERA_DE_COBERTURA")) {
-            throw new Error("Ese punto está fuera de los municipios de MiVía. Revisa la ubicación en el mapa.");
+        const aviso = mensajeParaUsuario(error.message || "");
+        if (aviso) {
+            const e = new Error(aviso);
+            e.paraUsuario = true;   // el frontend puede mostrarlo tal cual
+            throw e;
         }
         throw error;
     }

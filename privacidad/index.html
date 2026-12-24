@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+	<meta charset="UTF-8"/>
+	<!-- Seguridad: esta página no necesita mapas ni Supabase; solo sus propios archivos y las fuentes. -->
+	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'"/>
+	<meta name="referrer" content="strict-origin-when-cross-origin"/>
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+	<meta name="theme-color" content="#33CCFF"/>
+	<meta name="description" content="Política de privacidad y tratamiento de datos personales de MiVía, la plataforma para reportar daños en las vías."/>
+	<script src="../js/comun/tema.js"></script>
+	<title>Política de privacidad — MiVía</title>
+	<link rel="icon" type="image/svg+xml" href="../favicon.svg"/>
+
+	<link rel="preconnect" href="https://fonts.googleapis.com"/>
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet"/>
+	<link rel="stylesheet" href="../css/privacidad.css"/>
+</head>
+<body>
+
+<header class="barra">
+	<a class="marca" href="../" aria-label="MiVía, volver al mapa">
+		<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#33CCFF" d="M16 1C9.9 1 5 5.9 5 12c0 8.3 11 19 11 19s11-10.7 11-19C27 5.9 22.1 1 16 1z"/><circle cx="16" cy="12" r="4.5" fill="#0F1B24"/></svg>
+		<span class="marca__texto">Mi<span>Vía</span></span>
+	</a>
+	<div class="barra__acciones">
+		<button type="button" class="boton" data-accion="cambiar-tema" aria-label="Cambiar entre modo claro y oscuro" title="Cambiar tema">
+			<svg class="ico-luna" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+			<svg class="ico-sol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+		</button>
+		<a class="boton" href="../">
+			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+			<span class="boton__texto">Volver al mapa</span>
+		</a>
+	</div>
+</header>
+
+<main>
+	<div class="portada">
+		<h1>Política de privacidad y tratamiento de datos personales</h1>
+		<p>Aplica a la página web y a la aplicación móvil de MiVía.</p>
+		<p class="fecha">Vigente desde el 24 de diciembre de 2026.</p>
+	</div>
+
+	<div class="resumen">
+		<h2>En pocas palabras</h2>
+		<ul>
+			<li><strong>Puedes reportar sin cuenta.</strong> Un reporte anónimo no guarda tu nombre ni tu correo.</li>
+			<li><strong>Los reportes son públicos:</strong> el tipo de daño, la ubicación, la descripción y las fotos se ven en el mapa. No incluyas datos personales en ellos.</li>
+			<li><strong>Tu ubicación se usa solo si la permites</strong>, y la web no la guarda a menos que la uses para marcar un daño.</li>
+			<li><strong>No vendemos tus datos</strong>, no mostramos publicidad y no usamos herramientas de rastreo ni analítica.</li>
+			<li>Puedes pedir ver, corregir o borrar tus datos escribiendo a <a href="#contacto">nuestro correo de contacto</a>.</li>
+		</ul>
+	</div>
+
+	<nav class="indice" aria-label="Contenido">
+		<h2>Contenido</h2>
+		<ol>
+			<li><a href="#responsable">Quién es el responsable</a></li>
+			<li><a href="#datos">Qué datos recogemos</a></li>
+			<li><a href="#finalidades">Para qué los usamos</a></li>
+			<li><a href="#publico">Qué es público</a></li>
+			<li><a href="#terceros">Con quién se comparten</a></li>
+			<li><a href="#navegador">Lo que se guarda en tu navegador</a></li>
+			<li><a href="#conservacion">Cuánto tiempo los guardamos</a></li>
+			<li><a href="#derechos">Tus derechos y cómo ejercerlos</a></li>
+			<li><a href="#menores">Menores de edad</a></li>
+			<li><a href="#seguridad">Cómo protegemos los datos</a></li>
+			<li><a href="#autorizacion">Autorización</a></li>
+			<li><a href="#cambios">Cambios a esta política</a></li>
+		</ol>
+	</nav>
+
+	<section id="responsable">
+		<h2>1. Quién es el responsable</h2>
+		<p>
+			MiVía es un proyecto académico que permite a la ciudadanía reportar daños en las vías
+			(huecos, señales caídas, alcantarillas abiertas, etc.) y seguir su reparación. El responsable
+			del tratamiento de los datos personales es <strong>el equipo de MiVía</strong>, con domicilio
+			en San José de Cúcuta, Norte de Santander, Colombia.
+		</p>
+		<p id="contacto">
+			Correo de contacto para cualquier tema de privacidad:
+			<a class="contacto" href="mailto:maikolasdrubal75@gmail.com?subject=Privacidad%20MiV%C3%ADa">maikolasdrubal75@gmail.com</a>
+		</p>
+		<p>
+			Esta política cumple la Ley 1581 de 2012 de protección de datos personales y el Decreto 1377
+			de 2013 (incorporado en el Decreto 1074 de 2015).
+		</p>
+	</section>
+
+	<section id="datos">
+		<h2>2. Qué datos recogemos</h2>
+
+		<h3>Cuando haces un reporte (con o sin cuenta)</h3>
+		<ul>
+			<li>Tipo de daño, gravedad y descripción que escribas.</li>
+			<li>Ubicación del daño: coordenadas del punto que marcas en el mapa y la dirección aproximada.</li>
+			<li>Las fotos que adjuntes (máximo 5).</li>
+			<li>Fecha y hora del reporte.</li>
+			<li>Si tienes cuenta, el reporte queda asociado a ella y muestra tu nombre visible.</li>
+		</ul>
+
+		<h3>Si creas una cuenta (aplicación móvil)</h3>
+		<ul>
+			<li>Nombre de usuario y nombre visible.</li>
+			<li>Contraseña: se guarda cifrada por el proveedor de autenticación; nadie del equipo puede verla.</li>
+			<li>Correo electrónico, <strong>solo si decides agregarlo</strong>, para ayudarte a recuperar la cuenta o contactarte.</li>
+			<li>Los reportes que confirmas con “Yo también lo vi” (apoyos).</li>
+			<li>Si activas las notificaciones: un identificador técnico de tu celular que permite avisarte cuando cambia el estado de tus reportes.</li>
+		</ul>
+
+		<h3>Ubicación de tu dispositivo</h3>
+		<p>
+			Solo se usa si das permiso en tu navegador o celular, y puedes negarlo o retirarlo cuando quieras.
+			En la web sirve para acercar el mapa a donde estás y mostrarte los daños cercanos; ese cálculo se
+			hace en tu propio dispositivo y <strong>no se envía ni se guarda</strong>. Solo llega a nuestros servidores
+			si eliges “Mi ubicación” para marcar el punto de un reporte, y entonces se guarda como la ubicación del daño.
+		</p>
+
+		<h3>Datos técnicos</h3>
+		<ul>
+			<li>
+				Para frenar el spam de reportes anónimos guardamos un <strong>código irreversible</strong> calculado a partir
+				de tu dirección IP. Con ese código no se puede saber tu IP, y se borra en menos de 2 días.
+			</li>
+			<li>
+				Como en casi cualquier servicio en internet, nuestros proveedores de alojamiento registran datos técnicos
+				de las conexiones (como la dirección IP y el tipo de navegador) por seguridad y para su funcionamiento.
+			</li>
+		</ul>
+
+		<h3>Fotos y metadatos</h3>
+		<p>
+			Las fotos que subes desde la web se reducen de tamaño en tu navegador antes de enviarse, y en ese proceso
+			se eliminan sus metadatos (como la ubicación GPS de la cámara). Las fotos subidas desde la aplicación también se limpian antes de enviarse: se borran el
+			punto GPS, la fecha y el modelo del celular, y solo se conserva el dato que indica cómo girar la imagen.
+		</p>
+
+		<p>No pedimos ni tratamos datos sensibles (salud, origen étnico, opiniones políticas, religión, biometría, etc.).</p>
+	</section>
+
+	<section id="finalidades">
+		<h2>3. Para qué los usamos</h2>
+		<ul>
+			<li>Mostrar los daños en el mapa público y permitir que la ciudadanía les haga seguimiento.</li>
+			<li>Que las entidades y moderadores de cada municipio revisen, prioricen y gestionen la reparación.</li>
+			<li>Detectar reportes duplicados y sumar apoyos a un mismo daño.</li>
+			<li>Avisarte, si lo activaste, cuando cambia el estado de tus reportes.</li>
+			<li>Administrar tu cuenta y ayudarte a recuperarla.</li>
+			<li>Prevenir el abuso: spam, reportes falsos o contenido inapropiado.</li>
+			<li>Elaborar estadísticas generales (por ejemplo, daños por municipio o tiempos de reparación) que no identifican a nadie.</li>
+		</ul>
+		<p>No usamos tus datos para publicidad, no los vendemos y no los usamos para tomar decisiones automatizadas sobre ti.</p>
+	</section>
+
+	<section id="publico">
+		<h2>4. Qué es público</h2>
+		<p>
+			Todo reporte es visible para cualquier persona en el mapa: tipo de daño, gravedad, descripción, dirección,
+			ubicación, fotos, estado, fecha y número de apoyos. Si lo hiciste con cuenta, también se ve tu nombre visible;
+			si no, aparece como “Ciudadano anónimo”.
+		</p>
+		<div class="nota">
+			Evita que en las fotos o en la descripción aparezcan rostros, placas de vehículos, números de teléfono
+			u otros datos personales tuyos o de terceros. Los moderadores pueden ocultar o eliminar reportes que los incluyan.
+		</div>
+		<p>
+			Tu correo, tus apoyos individuales, el identificador de tu celular y el código anti-spam <strong>no</strong> son públicos.
+			El correo solo lo ven tú y los administradores de MiVía.
+		</p>
+	</section>
+
+	<section id="terceros">
+		<h2>5. Con quién se comparten</h2>
+		<p>Para funcionar, MiVía usa estos servicios, que tratan datos por cuenta nuestra o para mostrar la página:</p>
+		<div class="envoltura-tabla">
+			<table class="tabla">
+				<thead><tr><th>Servicio</th><th>Para qué</th><th>Qué datos recibe</th></tr></thead>
+				<tbody>
+					<tr><td>Supabase</td><td>Base de datos, fotos y cuentas de usuario</td><td>Reportes, fotos, datos de la cuenta y datos técnicos de conexión</td></tr>
+					<tr><td>Firebase Cloud Messaging (Google)</td><td>Notificaciones en la aplicación</td><td>Identificador técnico del celular y el contenido del aviso</td></tr>
+					<tr><td>OpenStreetMap / Nominatim</td><td>Buscar direcciones y obtener la dirección de un punto</td><td>El texto que buscas o las coordenadas del punto, y tu IP</td></tr>
+					<tr><td>OpenFreeMap y OpenStreetMap</td><td>Dibujar el mapa</td><td>La zona del mapa que estás viendo y tu IP</td></tr>
+					<tr><td>Google Fonts, unpkg y jsDelivr</td><td>Tipografías y librerías de la página web</td><td>Tu IP y datos técnicos del navegador</td></tr>
+				</tbody>
+			</table>
+		</div>
+		<p>
+			Algunos de estos servicios tienen servidores fuera de Colombia, por lo que tus datos pueden almacenarse
+			o procesarse en otros países. Solo usamos proveedores que aplican medidas de seguridad adecuadas.
+		</p>
+		<p>
+			Además, los reportes los gestionan <strong>moderadores</strong> de las entidades de cada municipio, que solo
+			pueden actuar sobre los reportes de su zona. Compartiremos datos con autoridades únicamente cuando una
+			ley o una orden judicial lo exija.
+		</p>
+	</section>
+
+	<section id="navegador">
+		<h2>6. Lo que se guarda en tu navegador</h2>
+		<p>La página web no usa cookies de publicidad ni de rastreo. Solo guarda en tu navegador (almacenamiento local):</p>
+		<ul>
+			<li>Si prefieres el modo claro u oscuro, y si dejaste el panel minimizado.</li>
+			<li>La hora de tu último reporte, para evitar envíos repetidos por error.</li>
+			<li>Una copia del catálogo de lugares de la ciudad, para que el buscador sea más rápido.</li>
+			<li>En el panel de operadores, la sesión iniciada.</li>
+		</ul>
+		<p>Puedes borrar todo esto en cualquier momento desde la configuración de tu navegador.</p>
+	</section>
+
+	<section id="conservacion">
+		<h2>7. Cuánto tiempo los guardamos</h2>
+		<ul>
+			<li><strong>Reportes y fotos:</strong> mientras MiVía esté en funcionamiento, porque forman el historial público del estado de las vías. Puedes pedir que se borre un reporte tuyo.</li>
+			<li><strong>Cuenta:</strong> hasta que pidas eliminarla. Al eliminarla se borran también tus reportes, tus apoyos, tu correo y los identificadores de tus celulares.</li>
+			<li><strong>Código anti-spam:</strong> menos de 2 días.</li>
+			<li><strong>Identificador para notificaciones:</strong> hasta que cierres sesión, desactives las notificaciones o desinstales la aplicación.</li>
+		</ul>
+	</section>
+
+	<section id="derechos">
+		<h2>8. Tus derechos y cómo ejercerlos</h2>
+		<p>Según la Ley 1581 de 2012, tienes derecho a:</p>
+		<ul>
+			<li>Conocer, actualizar y corregir tus datos personales.</li>
+			<li>Pedir prueba de la autorización que nos diste.</li>
+			<li>Saber, si lo solicitas, cómo hemos usado tus datos.</li>
+			<li>Revocar la autorización y pedir que borremos tus datos, cuando no exista un deber legal de conservarlos.</li>
+			<li>Acceder gratis a tus datos.</li>
+			<li>Presentar quejas ante la Superintendencia de Industria y Comercio (SIC) después de haber hecho tu consulta o reclamo ante nosotros.</li>
+		</ul>
+		<h3>Cómo hacerlo</h3>
+		<p>
+			Escribe al <a href="#contacto">correo de contacto</a> indicando tu nombre de usuario (si tienes cuenta),
+			qué quieres hacer y, si se trata de un reporte, su dirección o fecha aproximada. Podemos pedirte datos
+			adicionales para confirmar que la cuenta es tuya.
+		</p>
+		<p>
+			<strong>Eliminar tu cuenta:</strong> puedes hacerlo tú mismo en la aplicación, en
+			<em>Perfil → Eliminar mi cuenta</em>. Se borran al instante tu cuenta, tu correo, tus reportes con sus
+			fotos y tus apoyos. Si ya no tienes la aplicación, pídelo por correo.
+		</p>
+		<ul>
+			<li><strong>Consultas</strong> (saber qué datos tenemos): respondemos en máximo 10 días hábiles, prorrogables 5 días hábiles más avisándote el motivo.</li>
+			<li><strong>Reclamos</strong> (corregir, actualizar o borrar): respondemos en máximo 15 días hábiles, prorrogables 8 días hábiles más avisándote el motivo.</li>
+		</ul>
+	</section>
+
+	<section id="menores">
+		<h2>9. Menores de edad</h2>
+		<p>
+			Para crear una cuenta debes tener al menos <strong>14 años</strong>. Si tienes entre 14 y 17 años, necesitas
+			la autorización de tu madre, padre o representante legal. Los reportes anónimos no piden ningún dato personal.
+			Si sabes que un menor nos dio datos sin esa autorización, escríbenos y los eliminaremos.
+		</p>
+	</section>
+
+	<section id="seguridad">
+		<h2>10. Cómo protegemos los datos</h2>
+		<ul>
+			<li>Toda la comunicación viaja cifrada (HTTPS).</li>
+			<li>Reglas de acceso en la base de datos: cada persona solo puede ver o cambiar lo que le corresponde, y los moderadores solo los reportes de su municipio.</li>
+			<li>Las contraseñas se guardan cifradas.</li>
+			<li>Límites de envío para frenar el spam y el abuso.</li>
+		</ul>
+		<p>Ningún sistema es totalmente infalible; si detectamos un incidente que afecte tus datos, te informaremos y lo reportaremos a la autoridad cuando corresponda.</p>
+	</section>
+
+	<section id="autorizacion">
+		<h2>11. Autorización</h2>
+		<p>
+			Al enviar un reporte o crear una cuenta, autorizas a MiVía a tratar tus datos según esta política.
+			Puedes revocar esa autorización en cualquier momento escribiendo al <a href="#contacto">correo de contacto</a>.
+		</p>
+	</section>
+
+	<section id="cambios">
+		<h2>12. Cambios a esta política</h2>
+		<p>
+			Si cambiamos esta política, publicaremos la nueva versión en esta misma página con su fecha de vigencia.
+			Si el cambio es importante, también lo avisaremos en la página web o en la aplicación.
+		</p>
+	</section>
+</main>
+
+<footer>MiVía · Reporte ciudadano de daños viales</footer>
+
+</body>
+</html>

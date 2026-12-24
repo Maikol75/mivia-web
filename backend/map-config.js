@@ -3,8 +3,10 @@
 //
 //  Aquí se configura el proveedor de mapas y su API key.
 //  Proveedores disponibles:
-//     "osm"       → OpenStreetMap estándar, gratis, NO necesita key (valor por defecto,
-//                   el mismo que usa la app móvil). Solo tiene estilo claro.
+//     "openfreemap" → mapa vectorial claro/oscuro, gratis, NO necesita key (valor por
+//                   defecto). Necesita MapLibre GL: ambas páginas lo cargan en el <head>.
+//     "osm"       → OpenStreetMap estándar, gratis, NO necesita key (el mismo que usa
+//                   la app móvil). Solo tiene estilo claro.
 //     "carto"     → gratis, NO necesita key. Tiene estilo claro y oscuro.
 //     "maptiler"  → https://cloud.maptiler.com/account/keys/
 //     "mapbox"    → https://account.mapbox.com/access-tokens/
@@ -21,7 +23,10 @@
 // ══════════════════════════════════════════════════════════════════
 
 export const MAP_CONFIG = {
-    provider: "osm",
+    // El mismo mapa en la vista ciudadana y en el panel de operador:
+    // estilo claro y minimalista para que los marcadores de daños resalten.
+    // Gratis, sin key y sin límite.
+    provider: "openfreemap",
     apiKey:   ""
 };
 
@@ -41,6 +46,15 @@ const PROVIDERS = {
         dark:  "https://{s}.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png",
         options: { subdomains: "abcd", maxZoom: 20 },
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+    },
+    // OpenFreeMap (mapa vectorial): estilo "positron" en claro y "dark" en oscuro.
+    // Necesita MapLibre GL y su plugin para Leaflet (index.html los carga). Si el
+    // navegador no tiene WebGL, se usa "osm" automáticamente.
+    openfreemap: {
+        needsKey: false,
+        vector: true,
+        light: "https://tiles.openfreemap.org/styles/positron",
+        dark:  "https://tiles.openfreemap.org/styles/dark"
     },
     maptiler: {
         needsKey: true,
@@ -72,36 +86,78 @@ const PROVIDERS = {
     }
 };
 
-/** Proveedor realmente en uso (cae a "osm" si falta la key). */
-function resolveProvider() {
-    const wanted = PROVIDERS[MAP_CONFIG.provider];
+/** Nombre del proveedor realmente en uso (cae a "osm" si falta la key). */
+function resolveProviderName(name = MAP_CONFIG.provider) {
+    const wanted = PROVIDERS[name];
     if (!wanted) {
-        console.warn(`[MiVía] Proveedor de mapa desconocido: "${MAP_CONFIG.provider}". Se usa "osm".`);
-        return PROVIDERS.osm;
+        console.warn(`[MiVía] Proveedor de mapa desconocido: "${name}". Se usa "osm".`);
+        return "osm";
     }
     if (wanted.needsKey && !MAP_CONFIG.apiKey) {
-        console.warn(`[MiVía] Falta la API key de "${MAP_CONFIG.provider}" en backend/map-config.js. Se usa "osm" mientras tanto.`);
-        return PROVIDERS.osm;
+        console.warn(`[MiVía] Falta la API key de "${name}" en backend/map-config.js. Se usa "osm" mientras tanto.`);
+        return "osm";
     }
-    return wanted;
+    if (wanted.vector && !puedeVectorial()) {
+        console.warn(`[MiVía] "${name}" necesita MapLibre GL y WebGL. Se usa "osm".`);
+        return "osm";
+    }
+    return name;
 }
 
-function buildLayer(theme) {
-    const p = resolveProvider();
+/** ¿Está cargado MapLibre GL (con su plugin de Leaflet) y el navegador tiene WebGL? */
+function puedeVectorial() {
+    if (typeof L.maplibreGL !== "function" || !window.maplibregl) return false;
+    try {
+        const c = document.createElement("canvas");
+        return !!(c.getContext("webgl2") || c.getContext("webgl"));
+    } catch { return false; }
+}
+
+function buildLayer(providerName, theme) {
+    const p = PROVIDERS[providerName];
     const url = theme === "dark" ? p.dark : p.light;
+    if (p.vector) {
+        const capa = L.maplibreGL({ style: url });   // la atribución sale del propio estilo
+        capa.once("add", () => taparImagenesFaltantes(capa.getMaplibreMap()));
+        return capa;
+    }
     return L.tileLayer(url, { ...p.options, key: MAP_CONFIG.apiKey, attribution: p.attribution });
+}
+
+/**
+ * Los estilos de OpenFreeMap nombran texturas (p. ej. "wood-pattern") que no
+ * vienen en su sprite, y MapLibre lo avisa en consola. Se rellenan con un
+ * píxel transparente: el mapa se ve igual y la consola queda limpia.
+ */
+function taparImagenesFaltantes(mapaGL) {
+    if (!mapaGL) return;
+    mapaGL.on("styleimagemissing", e => {
+        if (!mapaGL.hasImage(e.id)) mapaGL.addImage(e.id, { width: 1, height: 1, data: new Uint8Array(4) });
+    });
 }
 
 /**
  * Añade al mapa la capa base del tema actual y la cambia sola
  * cuando la persona alterna entre modo claro y oscuro.
+ * @param {L.Map} map
  */
 export function addThemedBaseLayer(map) {
     const current = () => (window.getTheme ? window.getTheme() : "light");
-    let layer = buildLayer(current()).addTo(map);
+    const nombre = resolveProviderName(MAP_CONFIG.provider);
+    // Permite ajustar el estilo de las teselas por proveedor desde el CSS (p. ej. .tiles-osm)
+    map.getContainer().classList.add("tiles-" + nombre);
+    let layer = buildLayer(nombre, current()).addTo(map);
     window.addEventListener("themechange", () => {
+        // Mapa vectorial: solo se cambia el estilo. Destruirlo y crearlo de nuevo
+        // cortaba las descargas en curso (AbortError en la consola) y parpadeaba.
+        const mapaGL = PROVIDERS[nombre].vector && layer.getMaplibreMap ? layer.getMaplibreMap() : null;
+        if (mapaGL) {
+            const p = PROVIDERS[nombre];
+            mapaGL.setStyle(current() === "dark" ? p.dark : p.light);
+            return;
+        }
         map.removeLayer(layer);
-        layer = buildLayer(current()).addTo(map);
-        layer.bringToBack();
+        layer = buildLayer(nombre, current()).addTo(map);
+        if (layer.bringToBack) layer.bringToBack();
     });
 }

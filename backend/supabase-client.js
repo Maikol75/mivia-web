@@ -2,11 +2,13 @@
 //  MiVía — Cliente único de Supabase + conversión de datos
 //  Traduce las filas de la base de datos al formato que ya usaba
 //  el frontend (type, address, desc, severity, status, photos...),
-//  para que js/index.js y js/admin.js casi no tengan que cambiar.
+//  para que el frontend (js/inicio, js/operador) no dependa de la base.
 // ══════════════════════════════════════════════════════════════════
 
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm";
 import { SUPABASE_URL, SUPABASE_ANON_KEY, BUCKET_FOTOS } from "./supabase-config.js";
+
+// La librería la carga el HTML (<script> con SRI) y queda en window.supabase
+const { createClient } = window.supabase;
 
 const configurado =
     SUPABASE_URL.startsWith("https://") && !SUPABASE_ANON_KEY.includes("PEGA_");

@@ -451,3 +451,8 @@ img, svg, video { max-width:100%; }
     .nav-logo { font-size:1.15rem; }
     .logout-btn { padding:.5rem .85rem; }
 }
+
+/* Enlace a la política de privacidad bajo el login */
+.login-legal { margin: 14px 0 0; text-align: center; font-size: .8125rem; }
+.login-legal a { color: inherit; opacity: .75; text-underline-offset: 2px; }
+.login-legal a:hover { opacity: 1; }

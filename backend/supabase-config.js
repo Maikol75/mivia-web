@@ -11,7 +11,7 @@ export const SUPABASE_URL = "https://hjlgduznwglolnxoourt.supabase.co";
 // Es pública por diseño: la seguridad real la dan las reglas RLS de la base de datos.
 export const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhqbGdkdXpud2dsb2xueG9vdXJ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE3MjU4NjEsImV4cCI6MjEwNzMwMTg2MX0.JQBl1CnwSrcBC4wwobGGychU-gqUG8RyTFvNJEFZSN0";
 
-// Login con nombre de usuario: "maikol_r" se convierte en "maikol_r@mivia.local".
+// Login con nombre de usuario: "ana_r" se convierte en "ana_r@mivia.local".
 // Debe ser EXACTAMENTE el mismo valor que `dominioInterno` en la app.
 export const DOMINIO_INTERNO = "mivia.local";
 
