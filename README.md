@@ -1,4 +1,4 @@
-# MiVía — Página web (antes VíasCúcuta)
+# MiVía — Página web
 
 Vista ciudadana para reportar daños viales y panel de operador para gestionarlos.
 Usa la **misma base de datos de Supabase que la app móvil**: un reporte hecho
