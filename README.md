@@ -7,7 +7,6 @@ desde el celular aparece en la web y viceversa.
 ## 📂 Estructura de archivos
 
 ```
-ProyectoIntegradorI/
 │
 ├── index.html                  ← Vista ciudadana (HTML puro, sin lógica)
 ├── operador/index.html         ← Panel de operador (ruta /operador/, sin enlace público, noindex)
