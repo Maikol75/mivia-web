@@ -3,7 +3,7 @@
 // ══════════════════════════════════════════════════════════════════
 
 import { escHtml, ico } from "../comun/dom.js";
-import { addThemedBaseLayer } from "../../backend/map-config.js";
+import { addThemedBaseLayer, OPCIONES_LIMITES } from "../../backend/map-config.js";
 import {
     CUCUTA, ETIQUETA_ESTADO, CLASE_ESTADO, ETIQUETA_GRAVEDAD, ORDEN_GRAVEDAD,
     claseGravedad, estaAbierto
@@ -22,7 +22,7 @@ const puedeHover = window.matchMedia("(hover: hover) and (pointer: fine)").match
 
 export function iniciarMapa() {
     // maxZoom explícito: la capa vectorial no lo define y los grupos lo necesitan
-    mapa = L.map("map", { center: CUCUTA, zoom: 13, minZoom: 5, maxZoom: 19, zoomControl: false });
+    mapa = L.map("map", { center: CUCUTA, zoom: 13, maxZoom: 19, zoomControl: false, ...OPCIONES_LIMITES });
     L.control.zoom({ position: "bottomright" }).addTo(mapa);
     // Capa base según el proveedor de backend/map-config.js (cambia sola con el tema)
     addThemedBaseLayer(mapa);

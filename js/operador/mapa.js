@@ -4,7 +4,7 @@
 
 import { $, escHtml } from "../comun/dom.js";
 import { haceCuanto } from "../comun/utilidades.js";
-import { addThemedBaseLayer } from "../../backend/map-config.js";
+import { addThemedBaseLayer, OPCIONES_LIMITES } from "../../backend/map-config.js";
 import { CUCUTA, ETIQUETA_GRAVEDAD, ETIQUETA_ESTADO, COLOR_GRAVEDAD, PESO_GRAVEDAD } from "./constantes.js";
 import { estado } from "./estado.js";
 
@@ -16,7 +16,7 @@ let modoCalor = false;
 let pantallaCompleta = false;
 
 export function iniciarMapa() {
-    mapa = L.map("admin-map", { center: CUCUTA, zoom: 13 });
+    mapa = L.map("admin-map", { center: CUCUTA, zoom: 13, ...OPCIONES_LIMITES });
     // Capa base según el proveedor de backend/map-config.js (cambia sola con el tema)
     addThemedBaseLayer(mapa);
     capaMarcadores = L.layerGroup().addTo(mapa);

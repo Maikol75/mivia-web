@@ -141,6 +141,22 @@ function taparImagenesFaltantes(mapaGL) {
  * cuando la persona alterna entre modo claro y oscuro.
  * @param {L.Map} map
  */
+/**
+ * Límites de los mapas (página pública y panel del operador).
+ * - ZOOM_MINIMO: con él se ve Colombia completa.
+ * - LIMITES_MAPA: zona de la que no se puede salir (Colombia con margen,
+ *   incluye San Andrés). Además de que MiVía solo atiende municipios
+ *   colombianos, evita llegar a los polos o alejarse al mundo entero, donde
+ *   MapLibre ya no se mueve igual que Leaflet y los íconos quedan corridos.
+ */
+export const ZOOM_MINIMO = 5;
+export const LIMITES_MAPA = [[-10, -90], [18, -60]];
+export const OPCIONES_LIMITES = {
+    minZoom: ZOOM_MINIMO,
+    maxBounds: LIMITES_MAPA,
+    maxBoundsViscosity: 1.0 // el borde es firme: no se puede arrastrar más allá
+};
+
 export function addThemedBaseLayer(map) {
     const current = () => (window.getTheme ? window.getTheme() : "light");
     const nombre = resolveProviderName(MAP_CONFIG.provider);
